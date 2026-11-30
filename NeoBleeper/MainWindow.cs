@@ -2041,13 +2041,13 @@ namespace NeoBleeper
         /// and file name.</remarks>
         private void SaveTheFile()
         {
+            isSaved = false;
             if (!string.IsNullOrWhiteSpace(currentFilePath) && currentFilePath.ToUpper().EndsWith(".NBPML") &&
                 File.Exists(currentFilePath))
             {
                 try
                 {
-                    isSaved = false;
-                    SaveToNBPML(currentFilePath);
+
 
                     // Save current state as SavedStateMemento
                     List<ListViewItem> items = new List<ListViewItem>();
@@ -2056,12 +2056,15 @@ namespace NeoBleeper
                         items.Add((ListViewItem)item.Clone());
                     }
 
-                    initialMemento = new SavedStateMemento(
+                    var savedState = new SavedStateMemento(
                         items,
                         Convert.ToInt32(numericUpDown_bpm.Value),
                         Convert.ToInt32(numericUpDown_alternating_notes.Value),
                         Convert.ToDouble(trackBar_note_silence_ratio.Value) / 100,
                         Convert.ToInt32(trackBar_time_signature.Value));
+                    if (!SaveToNBPML(currentFilePath))
+                        return;
+                    initialMemento = savedState;
                     isModified = false;
                     UpdateFormTitle();
                     isSaved = true;
@@ -2095,9 +2098,10 @@ namespace NeoBleeper
             {
                 try
                 {
-                    isSaved = true;
-                    SaveToNBPML(saveFileDialog.FileName);
-                    AddFileToRecentFilesMenu(saveFileDialog.FileName);
+                    var savedState = originator.CreateSavedStateMemento(Variables.bpm, Variables.alternatingNoteLength,
+                        Variables.noteSilenceRatio, Variables.timeSignature);
+                    if (!SaveToNBPML(saveFileDialog.FileName))
+                        return;
                     if (saveAsToolStripMenuItem.Enabled == false)
                     {
                         saveAsToolStripMenuItem.Enabled = true;
@@ -2105,10 +2109,18 @@ namespace NeoBleeper
                     currentFilePath = saveFileDialog.FileName;
                     this.Text = Resources.NeoBleeperName + " - " + currentFilePath;
                     isModified = false;
-                    saveFileDialog.FileName = string.Empty;
+                    initialMemento = savedState;
                     UpdateFormTitle();
-                    initialMemento = originator.CreateSavedStateMemento(Variables.bpm, Variables.alternatingNoteLength,
-    Variables.noteSilenceRatio, Variables.timeSignature);
+                    isSaved = true;
+                    saveFileDialog.FileName = string.Empty;
+                    try
+                    {
+                        AddFileToRecentFilesMenu(currentFilePath);
+                    }
+                    catch (Exception ex)
+                    {
+                        Logger.Log("Error updating recent files: " + ex.Message, Logger.LogTypes.Warning);
+                    }
                 }
                 catch
                 {
@@ -2121,10 +2133,11 @@ namespace NeoBleeper
         /// Saves the current project data to a NeoBleeper Project Markup Language (NBPML) file at the specified path.
         /// </summary>
         /// <remarks>If a file already exists at the specified path, it will be overwritten. After saving,
-        /// the current file path and form title are updated. An error message is displayed if the save operation
+        /// the caller updates the current file path and form title. An error message is displayed if the save operation
         /// fails.</remarks>
         /// <param name="filename">The full file path where the NBPML project file will be saved. Must not be null or empty.</param>
-        private void SaveToNBPML(string filename)
+        /// <returns>True if serialization succeeded; otherwise false.</returns>
+        private bool SaveToNBPML(string filename)
         {
             try
             {
@@ -2182,15 +2195,15 @@ namespace NeoBleeper
                     }
                 };
 
-                SerializeXML(filename, projectFile); isModified = false;
-                currentFilePath = filename;
-                UpdateFormTitle();
+                SerializeXML(filename, projectFile);
                 Logger.Log("NeoBleeper file saved successfully", Logger.LogTypes.Info);
+                return true;
             }
             catch (Exception ex)
             {
                 Logger.Log("Error saving NeoBleeper file: " + ex.Message, Logger.LogTypes.Error);
                 MessageForm.Show(this, Resources.MessageErrorSavingFile + " " + ex.Message, string.Empty, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return false;
             }
         }
 
@@ -3151,10 +3164,11 @@ namespace NeoBleeper
                 playbackBeatCache[i] = beat;
 
                 beat += Convert.ToDouble(NoteLengthToBeats(listViewNotes.Items[i]));
-                if (beat >= Variables.timeSignature)
+                int beatsPerMeasure = Math.Max(1, Variables.timeSignature);
+                while (beat >= beatsPerMeasure)
                 {
                     measure++;
-                    beat = 0.0;
+                    beat -= beatsPerMeasure;
                 }
             }
         }
@@ -4388,10 +4402,11 @@ namespace NeoBleeper
                     for (int i = 0; i < Line; i++)
                     {
                         beat += Convert.ToDouble(NoteLengthToBeats(listViewNotes.Items[i]));
-                        if (beat >= Variables.timeSignature)
+                        int beatsPerMeasure = Math.Max(1, Variables.timeSignature);
+                        while (beat >= beatsPerMeasure)
                         {
                             measure++;
-                            beat = 0;
+                            beat -= beatsPerMeasure;
                         }
                     }
                 }
@@ -4840,6 +4855,7 @@ namespace NeoBleeper
                     if (!isSaved)
                     {
                         e.Cancel = true; // Cancel closing if save was not successful
+                        return;
                     }
                 }
                 else if (result == DialogResult.Cancel)
@@ -5211,7 +5227,32 @@ namespace NeoBleeper
                 xmlDoc.Load(memoryStream);
             }
 
-            xmlDoc.Save(filePath);
+            string fullPath = Path.GetFullPath(filePath);
+            string temporaryPath = Path.Combine(Path.GetDirectoryName(fullPath)!, Guid.NewGuid().ToString("N") + ".tmp");
+            try
+            {
+                using (var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                {
+                    xmlDoc.Save(stream);
+                    stream.Flush(true);
+                }
+                if (File.Exists(fullPath))
+                    File.Replace(temporaryPath, fullPath, null);
+                else
+                    File.Move(temporaryPath, fullPath);
+            }
+            finally
+            {
+                try
+                {
+                    if (File.Exists(temporaryPath))
+                        File.Delete(temporaryPath);
+                }
+                catch (Exception ex)
+                {
+                    Logger.Log("Error removing temporary project file: " + ex.Message, Logger.LogTypes.Warning);
+                }
+            }
         }
 
         private void playMIDIFileToolStripMenuItem_Click(object sender, EventArgs e)
@@ -6005,7 +6046,7 @@ namespace NeoBleeper
                         {
                             if (isModified)
                             {
-                                DialogResult result = MessageForm.Show(this, Resources.MessageUnsavedChanges, Resources.TitleUnsavedChanges, MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+                                DialogResult result = MessageForm.Show(this, Resources.MessageUnsavedChanges, Resources.TitleUnsavedChanges, MessageBoxButtons.YesNoCancel, MessageBoxIcon.Warning);
                                 switch (result)
                                 {
                                     case DialogResult.Yes:
@@ -6037,31 +6078,14 @@ namespace NeoBleeper
                 return;
             }
         }
-        int retryCount = 0;
-
         /// <summary>
-        /// Attempts to save a file and, upon success, executes the specified action. Retries the save operation up to
-        /// three times before executing the action regardless of save success.
+        /// Executes the action only after a successful save. Cancellation or failure preserves the project.
         /// </summary>
-        /// <remarks>If the save operation fails three times consecutively, the action is executed without
-        /// saving. The retry count is reset after each sequence of attempts. This method is not thread-safe.</remarks>
-        /// <param name="action">The action to execute after a successful save operation, or after three failed save attempts. Cannot be
-        /// null.</param>
         private void SaveRunAndRetry(Action action)
         {
-            int tries = 0;
-            while (tries <= 3)
-            {
-                SaveTheFile();
-                if (isSaved)
-                {
-                    action();
-                    return;
-                }
-                tries++;
-            }
-            Logger.Log("The action is executed without saving after 3 retries.", Logger.LogTypes.Warning);
-            action();
+            SaveTheFile();
+            if (isSaved)
+                action();
         }
         // This method is used to update the form title with the current file path and modification status.
 
@@ -6086,7 +6110,7 @@ namespace NeoBleeper
             }
 
             // Add an asterisk if the file is modified
-            if (isModified && !string.IsNullOrWhiteSpace(currentFilePath))
+            if (isModified)
             {
                 title += "*";
             }

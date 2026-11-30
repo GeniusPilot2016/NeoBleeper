@@ -85,15 +85,40 @@ namespace NeoBleeper
                 // Check if it has an API key to verify
                 if (!string.IsNullOrEmpty(Settings1.Default.EncryptedGeminiAPIKeyBase64) ||
                     !string.IsNullOrEmpty(Settings1.Default.EncryptedOpenAIAPIKeyBase64) ||
-                    !string.IsNullOrEmpty(Settings1.Default.EncryptedAnthropicAPIKeyBase64))
+                    !string.IsNullOrEmpty(Settings1.Default.EncryptedAnthropicAPIKeyBase64) ||
+                    !string.IsNullOrEmpty(Settings1.Default.EncryptedOpenRouterAPIKeyBase64))
                 {
                     splashScreen.UpdateStatus(Resources.StatusAPIKeyValidating);
                     EncryptionHelper encryptionHelper2 = new EncryptionHelper();
-                    bool geminiAPIKeyvalid = encryptionHelper2.TryDecryptStringBase64(Settings1.Default.EncryptedGeminiAPIKeyBase64);
-                    bool openAIKeyValid = encryptionHelper2.TryDecryptStringBase64(Settings1.Default.EncryptedOpenAIAPIKeyBase64);
-                    bool anthropicAPIKeyvalid = encryptionHelper2.TryDecryptStringBase64(Settings1.Default.EncryptedAnthropicAPIKeyBase64);
-                    bool valid = geminiAPIKeyvalid && openAIKeyValid && anthropicAPIKeyvalid;
-                    if (valid == true)
+                    bool changed = false;
+                    bool valid = true;
+                    void ValidateKey(string encryptedKey, Action clearKey)
+                    {
+                        if (string.IsNullOrEmpty(encryptedKey) || encryptionHelper2.TryDecryptStringBase64(encryptedKey))
+                            return;
+                        clearKey();
+                        changed = true;
+                        valid = false;
+                    }
+
+                    ValidateKey(Settings1.Default.EncryptedGeminiAPIKeyBase64,
+                        () => Settings1.Default.EncryptedGeminiAPIKeyBase64 = string.Empty);
+                    ValidateKey(Settings1.Default.EncryptedOpenAIAPIKeyBase64,
+                        () => Settings1.Default.EncryptedOpenAIAPIKeyBase64 = string.Empty);
+                    ValidateKey(Settings1.Default.EncryptedAnthropicAPIKeyBase64,
+                        () => Settings1.Default.EncryptedAnthropicAPIKeyBase64 = string.Empty);
+                    ValidateKey(Settings1.Default.EncryptedOpenRouterAPIKeyBase64,
+                        () => Settings1.Default.EncryptedOpenRouterAPIKeyBase64 = string.Empty);
+
+                    if (!string.IsNullOrEmpty(Settings1.Default.EncryptedGeminiAPIKeyBase64) && !Settings1.Default.googleGeminiTermsOfServiceAccepted)
+                    {
+                        Settings1.Default.googleGeminiTermsOfServiceAccepted = true; // Preserve legacy settings compatibility
+                        changed = true;
+                    }
+                    if (changed)
+                        Settings1.Default.Save();
+
+                    if (valid)
                     {
                         Logger.Log("API key validation successful", LogTypes.Info);
                         splashScreen.UpdateStatus(Resources.StatusAPIKeyValidationSuccessful, 5);
@@ -101,17 +126,6 @@ namespace NeoBleeper
                     else
                     {
                         splashScreen.UpdateStatus(Resources.MessageAPIKeyIsCorrupted);
-                        if (!string.IsNullOrEmpty(Settings1.Default.EncryptedGeminiAPIKeyBase64))
-                        {
-                            Settings1.Default.EncryptedGeminiAPIKeyBase64 = string.Empty; // Clear the corrupted Gemini API key
-                            Settings1.Default.EncryptedOpenAIAPIKeyBase64 = string.Empty; // Clear the corrupted OpenAI API key
-                            Settings1.Default.EncryptedAnthropicAPIKeyBase64 = string.Empty; // Clear the corrupted Anthropic API key
-                            Settings1.Default.Save(); // Save the settings after clearing the API key
-                        }
-                    }
-                    if (!string.IsNullOrEmpty(Settings1.Default.EncryptedGeminiAPIKeyBase64) && !Settings1.Default.googleGeminiTermsOfServiceAccepted)
-                    {
-                        Settings1.Default.googleGeminiTermsOfServiceAccepted = true; // Assume accepted if API key is valid but Terms of Service acceptance is not recorded in older versions that did not have this setting
                     }
                 }
                 splashScreen.UpdateStatus(Resources.StatusDisplayResolutionCheck);
@@ -274,7 +288,7 @@ namespace NeoBleeper
             }
             catch (Exception ex)
             {
-                splashScreen.Close(); // Ensure splash screen is closed on error without setting Classic Bleeper mode
+                splashScreen?.Close(); // Ensure splash screen is closed on error without setting Classic Bleeper mode
                 Logger.Log("An error occurred while running the application: " + ex.Message, LogTypes.Error);
                 CrashReportingForm.GenerateAndShowCrashReport(ex.GetType().ToString(), ex.Message, ex.StackTrace);
                 Application.Exit();

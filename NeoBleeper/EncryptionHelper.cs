@@ -21,6 +21,7 @@ using System.Text;
 
 public class EncryptionHelper
 {
+    // Managed strings cannot be reliably erased; clear actual temporary byte buffers instead.
     // Changed from readonly to allow updating
     private static byte[] _key;
     private static byte[] _iv;
@@ -126,13 +127,6 @@ public class EncryptionHelper
             Logger.Log("Encryption error: " + ex.Message, Logger.LogTypes.Error);
             throw;
         }
-        finally
-        {
-            if (!string.IsNullOrEmpty(plainText))
-            {
-                CryptographicOperations.ZeroMemory(Encoding.UTF8.GetBytes(plainText)); // Clear the input plain text from memory
-            }
-        }
     }
 
     /// <summary>
@@ -182,13 +176,6 @@ public class EncryptionHelper
             Logger.Log("Decryption error: " + ex.Message, Logger.LogTypes.Error);
             throw;
         }
-        finally
-        {
-            if (!string.IsNullOrEmpty(cipherText))
-            {
-                CryptographicOperations.ZeroMemory(Encoding.UTF8.GetBytes(cipherText)); // Clear the input cipher text from memory
-            }
-        }
     }
 
     /// <summary>
@@ -218,10 +205,6 @@ public class EncryptionHelper
         finally
         {
             // Clear the plain text byte array from memory
-            if (!string.IsNullOrEmpty(plainText))
-            {
-                CryptographicOperations.ZeroMemory(Encoding.UTF8.GetBytes(plainText));
-            }
             if (bytes != null)
             {
                 CryptographicOperations.ZeroMemory(bytes);
@@ -230,28 +213,23 @@ public class EncryptionHelper
             {
                 CryptographicOperations.ZeroMemory(encryptedString);
             }
-            if (!string.IsNullOrEmpty(outputBase64))
-            {
-                CryptographicOperations.ZeroMemory(Encoding.UTF8.GetBytes(outputBase64));
-            }
         }
     }
 
     public bool TryDecryptStringBase64(string plainText)
     {
-        if(string.IsNullOrEmpty(plainText))
+        if (string.IsNullOrEmpty(plainText))
             return true; // If the input is null or empty, consider it successfully "decrypted" to an empty string.
         byte[] encryptedBytes = null;
         byte[] decryptedBytes = null;
-        string decryptedString = null;
         try
         {
             // Convert the Base64-encoded string back to a byte array
             encryptedBytes = Convert.FromBase64String(plainText);
             // Decrypt the byte array using DPAPI with the current user scope
             decryptedBytes = ProtectedData.Unprotect(encryptedBytes, DataProtectionScope.CurrentUser);
-            // Convert the decrypted byte array back to a string using Unicode encoding
-            decryptedString = UnicodeEncoding.Unicode.GetString(decryptedBytes);
+            // Validate the Unicode payload without allocating a plaintext string.
+            _ = UnicodeEncoding.Unicode.GetCharCount(decryptedBytes);
             return true;
 
         }
@@ -270,14 +248,6 @@ public class EncryptionHelper
             {
                 CryptographicOperations.ZeroMemory(decryptedBytes);
             }
-            if (!string.IsNullOrEmpty(decryptedString))
-            {
-                CryptographicOperations.ZeroMemory(Encoding.UTF8.GetBytes(decryptedString)); // Clear the decrypted string from memory
-            }
-            if (!string.IsNullOrEmpty(plainText))
-            {
-                CryptographicOperations.ZeroMemory(Encoding.UTF8.GetBytes(plainText)); // Clear the input string from memory
-            }
         }
     }
 
@@ -289,22 +259,14 @@ public class EncryptionHelper
     /// <returns>true if the legacy API key is successfully decrypted; otherwise, false.</returns>
     private bool TryDecryptLegacyAPIKey()
     {
-        string apiKey = null;
         try
         {
-            apiKey = EncryptionHelper.DecryptString(Settings1.Default.geminiAPIKey);
+            _ = EncryptionHelper.DecryptString(Settings1.Default.geminiAPIKey);
             return true;
         }
         catch (CryptographicException ex)
         {
             return false;
-        }
-        finally
-        {
-            if (!string.IsNullOrEmpty(apiKey))
-            {
-                CryptographicOperations.ZeroMemory(Encoding.UTF8.GetBytes(apiKey)); // Clear the decrypted API key from memory
-            }
         }
     }
 
@@ -347,8 +309,6 @@ public class EncryptionHelper
                 CryptographicOperations.ZeroMemory(protectedBytes);
             if (plainBytes != null)
                 CryptographicOperations.ZeroMemory(plainBytes);
-            if (!string.IsNullOrEmpty(encryptedDataBase64))
-                CryptographicOperations.ZeroMemory(Encoding.UTF8.GetBytes(encryptedDataBase64));
         }
     }
 
@@ -394,17 +354,6 @@ public class EncryptionHelper
             Logger.Log("Error changing encryption key and IV: " + ex.Message, Logger.LogTypes.Error);
             throw;
         }
-        finally
-        {
-            if (!string.IsNullOrEmpty(newKeyBase64))
-            {
-                CryptographicOperations.ZeroMemory(Encoding.UTF8.GetBytes(newKeyBase64)); // Clear the new key from memory
-            }
-            if (!string.IsNullOrEmpty(newIVBase64))
-            {
-                CryptographicOperations.ZeroMemory(Encoding.UTF8.GetBytes(newIVBase64)); // Clear the new IV from memory
-            }
-        }
     }
 
     /// <summary>
@@ -417,16 +366,18 @@ public class EncryptionHelper
     /// where API key storage has changed.</remarks>
     public void MigrateSavedLegacyAPIKey()
     {
-        if (!string.IsNullOrEmpty(Settings1.Default.geminiAPIKey) ||
-            !string.IsNullOrEmpty(Settings1.Default.Key) ||
-            !string.IsNullOrEmpty(Settings1.Default.IV))
+        if (
+            !string.IsNullOrEmpty(Settings1.Default.geminiAPIKey) &&
+            !string.IsNullOrEmpty(Settings1.Default.Key) &&
+            !string.IsNullOrEmpty(Settings1.Default.IV) &&
+            string.IsNullOrEmpty(Settings1.Default.EncryptedGeminiAPIKeyBase64))
         {
             if (TryDecryptLegacyAPIKey())
             {
                 Debug.WriteLine("Successfully decrypted legacy API key. Proceeding with migration.");
                 string legacyAPIKey = EncryptionHelper.DecryptString(Settings1.Default.geminiAPIKey);
                 Settings1.Default.EncryptedGeminiAPIKeyBase64 = GenerateEncryptedStringBase64(legacyAPIKey);
-                CryptographicOperations.ZeroMemory(Encoding.UTF8.GetBytes(legacyAPIKey)); // Clear the decrypted API key from memory
+
             }
             else
             {

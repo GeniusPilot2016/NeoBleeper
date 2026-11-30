@@ -208,14 +208,9 @@ namespace NeoBleeper
         /// <returns>A task that represents the asynchronous operation.</returns>
         public static async Task PlayMidiNoteAsync(int note, int length, bool nonStopping = false) // Make async
         {
-            if (_midiOut == null || note < 0 || note > 127) return;
-            ChangeInstrument(_midiOut, TemporarySettings.MIDIDevices.MIDIOutputInstrument, TemporarySettings.MIDIDevices.MIDIOutputDeviceChannel);
-            _midiOut.Send(MidiMessage.StartNote(note, DynamicVelocity(), TemporarySettings.MIDIDevices.MIDIOutputDeviceChannel + 1).RawData);
-            await HighPrecisionSleep.SleepAsync(length);
-            if (!nonStopping)
-            {
-                _midiOut.Send(MidiMessage.StopNote(note, 0, TemporarySettings.MIDIDevices.MIDIOutputDeviceChannel + 1).RawData);
-            }
+            await PlayMidiNoteAsync(note, length,
+                TemporarySettings.MIDIDevices.MIDIOutputInstrument, nonStopping,
+                TemporarySettings.MIDIDevices.MIDIOutputDeviceChannel);
         }
 
         /// <summary>
@@ -233,21 +228,30 @@ namespace NeoBleeper
         /// <returns>A task that represents the asynchronous operation.</returns>
         public static async Task PlayMidiNoteAsync(int note, int length, int instrument, bool nonStopping = false, int? channel = null)
         {
-            if (_midiOut == null || note < 0 || note > 127) return;
-
+            MidiOut output = _midiOut;
             int midiChannel = channel ?? TemporarySettings.MIDIDevices.MIDIOutputDeviceChannel;
-            int originalInstrument = TemporarySettings.MIDIDevices.MIDIOutputInstrument;
-            if (midiChannel == 9) // Channel 10 (percussion)
+            if (output == null || note < 0 || note > 127 || midiChannel < 0 || midiChannel > 15) return;
+
+            if (midiChannel != 9)
+                ChangeInstrument(output, instrument, midiChannel);
+            output.Send(MidiMessage.StartNote(note, DynamicVelocity(), midiChannel + 1).RawData);
+            try
             {
-                _midiOut.Send(MidiMessage.StartNote(note, DynamicVelocity(), midiChannel + 1).RawData);
                 await HighPrecisionSleep.SleepAsync(length);
-                if (!nonStopping)
-                    _midiOut.Send(MidiMessage.StopNote(note, 0, midiChannel + 1).RawData);
             }
-            else
+            finally
             {
-                ChangeInstrument(_midiOut, instrument, midiChannel);
-                await PlayMidiNoteAsync(note, length, nonStopping);
+                if (!nonStopping && ReferenceEquals(output, _midiOut))
+                {
+                    try
+                    {
+                        output.Send(MidiMessage.StopNote(note, 0, midiChannel + 1).RawData);
+                    }
+                    catch (Exception ex) when (ex is MmException || ex is ObjectDisposedException)
+                    {
+                        Logger.Log("Error stopping MIDI note: " + ex.Message, Logger.LogTypes.Warning);
+                    }
+                }
             }
         }
 
@@ -300,11 +304,12 @@ namespace NeoBleeper
                 // Swallow the note if it's out of MIDI range, as it cannot be played
                 return;
             }
-            midiOut.Send(MidiMessage.StartNote(note, MIDIIOUtils.DynamicVelocity(), TemporarySettings.MIDIDevices.MIDIOutputDeviceChannel + 1).RawData);
+            int midiChannel = TemporarySettings.MIDIDevices.MIDIOutputDeviceChannel + 1;
+            midiOut.Send(MidiMessage.StartNote(note, MIDIIOUtils.DynamicVelocity(), midiChannel).RawData);
             await HighPrecisionSleep.SleepAsync(length);
             if (!nonStopping)
             {
-                midiOut.Send(MidiMessage.StopNote(note, 0, TemporarySettings.MIDIDevices.MIDIOutputDeviceChannel + 1).RawData);
+                midiOut.Send(MidiMessage.StopNote(note, 0, midiChannel).RawData);
             }
         }
 
