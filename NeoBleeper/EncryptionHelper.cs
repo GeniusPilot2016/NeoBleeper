@@ -417,9 +417,11 @@ public class EncryptionHelper
     /// where API key storage has changed.</remarks>
     public void MigrateSavedLegacyAPIKey()
     {
-        if (!string.IsNullOrEmpty(Settings1.Default.geminiAPIKey) ||
-            !string.IsNullOrEmpty(Settings1.Default.Key) ||
-            !string.IsNullOrEmpty(Settings1.Default.IV))
+        if (
+            !string.IsNullOrEmpty(Settings1.Default.geminiAPIKey) &&
+            !string.IsNullOrEmpty(Settings1.Default.Key) &&
+            !string.IsNullOrEmpty(Settings1.Default.IV) && 
+            string.IsNullOrEmpty(Settings1.Default.EncryptedGeminiAPIKeyBase64))
         {
             if (TryDecryptLegacyAPIKey())
             {

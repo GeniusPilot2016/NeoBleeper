@@ -159,6 +159,7 @@ namespace NeoBleeper
                    text.IndexOf("client-secret", StringComparison.OrdinalIgnoreCase) >= 0 ||
                    text.IndexOf("Bearer ", StringComparison.OrdinalIgnoreCase) >= 0 ||
                    text.IndexOf("AIzaSy", StringComparison.Ordinal) >= 0 ||
+                   text.IndexOf("AQ.Ab8RN6", StringComparison.Ordinal) >= 0 ||
                    text.IndexOf("AKIA", StringComparison.Ordinal) >= 0 ||
                    text.IndexOf("ASIA", StringComparison.Ordinal) >= 0 ||
                    text.IndexOf("sk-", StringComparison.OrdinalIgnoreCase) >= 0 ||
@@ -252,13 +253,19 @@ namespace NeoBleeper
                         RegexOptions.IgnoreCase
                     ),
 
-                    // Google API keys
+                    // Legacy Google API keys
                     (
                         "GoogleApiKey",
                         @"\bAIzaSy[A-Za-z0-9_-]{33}\b",
                         "[REDACTED_API_KEY]",
                         RegexOptions.None
                     ),
+
+                    // Modern Google API keys
+                    (
+                        "GoogleApiKeyV2",
+                        @"\b[AQ]\.Ab8RN6[A-Za-z0-9_-]{40,}\b",
+                        "[REDACTED_API_KEY]",
 
                     // OpenAI-style keys
                     (
@@ -542,11 +549,15 @@ namespace NeoBleeper
                         RegexOptions.None
                     ),
 
-                    // IPv4 addresses
+                    // IPv4 addresses, excluding four-component version numbers.
                     (
                         "IPv4",
-                        @"\b(?:(?:25[0-5]|2[0-4]\d|1?\d{1,2})\.){3}" +
-                        @"(?:25[0-5]|2[0-4]\d|1?\d{1,2})\b",
+                        @"(?<![\w.])" +
+                        @"(?!(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\." +
+                        @"(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?![\w.]))" +
+                        @"(?:(?:25[0-5]|2[0-4]\d|1?\d{1,2})\.){3}" +
+                        @"(?:25[0-5]|2[0-4]\d|1?\d{1,2})" +
+                        @"(?![\w.])",
                         "[REDACTED_IP]",
                         RegexOptions.None
                     ),

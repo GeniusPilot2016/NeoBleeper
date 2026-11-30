@@ -92,7 +92,8 @@ namespace NeoBleeper
                     bool geminiAPIKeyvalid = encryptionHelper2.TryDecryptStringBase64(Settings1.Default.EncryptedGeminiAPIKeyBase64);
                     bool openAIKeyValid = encryptionHelper2.TryDecryptStringBase64(Settings1.Default.EncryptedOpenAIAPIKeyBase64);
                     bool anthropicAPIKeyvalid = encryptionHelper2.TryDecryptStringBase64(Settings1.Default.EncryptedAnthropicAPIKeyBase64);
-                    bool valid = geminiAPIKeyvalid && openAIKeyValid && anthropicAPIKeyvalid;
+                    bool openRouterAPIKeyValid = encryptionHelper2.TryDecryptStringBase64(Settings1.Default.EncryptedOpenRouterAPIKeyBase64);
+                    bool valid = geminiAPIKeyvalid && openAIKeyValid && anthropicAPIKeyvalid && openRouterAPIKeyValid;
                     if (valid == true)
                     {
                         Logger.Log("API key validation successful", LogTypes.Info);
@@ -106,6 +107,7 @@ namespace NeoBleeper
                             Settings1.Default.EncryptedGeminiAPIKeyBase64 = string.Empty; // Clear the corrupted Gemini API key
                             Settings1.Default.EncryptedOpenAIAPIKeyBase64 = string.Empty; // Clear the corrupted OpenAI API key
                             Settings1.Default.EncryptedAnthropicAPIKeyBase64 = string.Empty; // Clear the corrupted Anthropic API key
+                            Settings1.Default.EncryptedOpenRouterAPIKeyBase64 = string.Empty; // Clear the corrupted OpenRouter API key
                             Settings1.Default.Save(); // Save the settings after clearing the API key
                         }
                     }
