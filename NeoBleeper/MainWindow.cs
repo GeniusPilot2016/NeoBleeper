@@ -6105,9 +6105,10 @@ namespace NeoBleeper
         private void UpdateFormTitle()
         {
             string title = Resources.NeoBleeperName;
+            bool hasFilePath = !string.IsNullOrWhiteSpace(currentFilePath);
 
             // Add the current file path if it exists
-            if (!string.IsNullOrWhiteSpace(currentFilePath))
+            if (hasFilePath)
             {
                 title += " - " + currentFilePath;
             }
@@ -6116,8 +6117,9 @@ namespace NeoBleeper
                 title += " - " + Resources.TextAIGeneratedMusic;
             }
 
-            // Add an asterisk if the file is modified
-            if (isModified)
+            // Show the asterisk only for modified files that are already saved to disk.
+            // New files and AI-generated music have no file path yet, so no asterisk.
+            if (isModified && hasFilePath)
             {
                 title += "*";
             }
