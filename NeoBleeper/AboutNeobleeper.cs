@@ -198,6 +198,9 @@ namespace NeoBleeper
                         case 3: // namazso (the developer of PawnIO, a scriptable kernel-level I/O library for Windows that NeoBleeper will be using in the future to replace the current I/O library that controversial and not maintained anymore)
                             url = "https://www.github.com/namazso";
                             break;
+                        case 4: // makakababuin (the owner of first community-made example music for NeoBleeper)
+                            url = "https://github.com/makakababuin";
+                            break;
                     }
                     LinkHelper.OpenLink(url, this); // Open the corresponding URL based on the selected contributor in the list view
                 }
