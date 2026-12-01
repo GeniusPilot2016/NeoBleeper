@@ -4887,6 +4887,11 @@ namespace NeoBleeper
             // cannot keep the process alive if a device call is still returning.
             if (!audioPlaybackQueue.IsAddingCompleted)
                 audioPlaybackQueue.CompleteAdding();
+            try
+            {
+                audioPlaybackThread?.Join(TimeSpan.FromSeconds(1));
+            }
+            catch (ThreadStateException) { }
 
             isClosing = true;
             StopAllSoundsBeforeClosing();
@@ -5212,7 +5217,9 @@ namespace NeoBleeper
         private static void SerializeXML(string filePath, NBPMLFile.NeoBleeperProjectFile projectFile)
         {
             XmlSerializer serializer = new XmlSerializer(typeof(NBPMLFile.NeoBleeperProjectFile));
-            XmlDocument xmlDoc = new XmlDocument();
+            XmlDocument xmlDoc = new XmlDocument { XmlResolver = null };
+            if (string.IsNullOrWhiteSpace(filePath))
+                throw new ArgumentException("The output file path cannot be empty.", nameof(filePath));
 
             using (MemoryStream memoryStream = new MemoryStream())
             {
@@ -6592,7 +6599,8 @@ namespace NeoBleeper
                 buttonShortcuts.Add(pair.Value, keyLabel);
             }
         }
-        private HashSet<int> pressedKeys = new HashSet<int>();
+        private readonly HashSet<int> pressedKeys = new HashSet<int>();
+        private readonly object pressedKeysLock = new object();
         private void main_window_KeyDown(object sender, KeyEventArgs e)
         {
             if (e.KeyCode == Keys.Tab)
@@ -6608,15 +6616,18 @@ namespace NeoBleeper
 
                 if (!isAlternatingPlaying)
                 {
-                    if (pressedKeys.Contains((int)e.KeyCode))
+                    lock (pressedKeysLock)
                     {
-                        // If the key is already pressed, do nothing
-                        e.Handled = true;
-                        return;
+                        if (pressedKeys.Contains((int)e.KeyCode))
+                        {
+                            // If the key is already pressed, do nothing
+                            e.Handled = true;
+                            return;
+                        }
+                        keyPressed = true; // Set KeyPressed to true when a key is pressed
+                        pressedKeys.Add((int)e.KeyCode);
+                        keyCharNum = pressedKeys.Distinct().ToArray();
                     }
-                    keyPressed = true; // Set KeyPressed to true when a key is pressed
-                    pressedKeys.Add((int)e.KeyCode);
-                    keyCharNum = pressedKeys.Distinct().ToArray();
                     MarkupTheKeyWhenKeyIsPressed(e.KeyValue);
                     PlayWithRegularKeyboard();
                 }
@@ -6695,8 +6706,14 @@ namespace NeoBleeper
         /// <param name="keyCode">The code of the key to remove from the set of pressed keys.</param>
         private void RemoveKey(int keyCode)
         {
-            pressedKeys.Remove(keyCode);
-            keyCharNum = pressedKeys.ToArray();
+            lock (pressedKeysLock)
+            {
+                pressedKeys.Remove(keyCode);
+                keyCharNum = pressedKeys.ToArray();
+            }
+            int pressedKeyCount;
+            lock (pressedKeysLock)
+                pressedKeyCount = pressedKeys.Count;
             keyCharNum = keyCharNum.Distinct().ToArray();
 
             isAlternatingPlayingRegularKeyboard = false;
@@ -6705,7 +6722,7 @@ namespace NeoBleeper
 
             // Release the held sound only when no computer-piano keys remain.
             // Cancel the glide first so an old task cannot restart the note after key-up.
-            if (pressedKeys.Count == 0)
+            if (pressedKeyCount == 0)
             {
                 portamentoCts?.Cancel();
                 // Preserve the last pitch as the starting point for the next single-note glide.
@@ -6713,14 +6730,14 @@ namespace NeoBleeper
                 StopAllNotesAfterPlaying();
             }
 
-            if (pressedKeys.Count == 0)
+            if (pressedKeyCount == 0)
             {
                 keyPressed = false;
                 singleNote = 0;
             }
             else
             {
-                if (pressedKeys.Count != 1)
+                if (pressedKeyCount != 1)
                 {
                     singleNote = 0;
                 }
@@ -6739,10 +6756,11 @@ namespace NeoBleeper
         /// individually. After calling this method, the collection of pressed keys will be empty.</remarks>
         private void RemoveAllKeys()
         {
-            foreach (int key in pressedKeys.ToArray())
-            {
+            int[] keys;
+            lock (pressedKeysLock)
+                keys = pressedKeys.ToArray();
+            foreach (int key in keys)
                 RemoveKey(key);
-            }
         }
 
         /// <summary>
@@ -7311,102 +7329,82 @@ namespace NeoBleeper
                 return;
 
             int command = (int)e.MidiEvent.CommandCode;
+            if (command != (int)MidiCommandCode.NoteOn &&
+                command != (int)MidiCommandCode.NoteOff)
+                return;
 
-            // Handle note on/off events
-            if (command is (int)MidiCommandCode.NoteOn or (int)MidiCommandCode.NoteOff)
+            if (e.MidiEvent is not NoteEvent noteEvent)
+                return;
+
+            int noteNumber = noteEvent.NoteNumber;
+            int velocity = noteEvent.Velocity;
+
+            if (command == (int)MidiCommandCode.NoteOn && velocity > 0)
             {
-                var noteEvent = e.MidiEvent as NoteEvent;
-                if (noteEvent != null)
+                bool alreadyActive;
+                int[] activeNotesSnapshot;
+                lock (activeMidiNotes)
                 {
-                    int noteNumber = noteEvent.NoteNumber;
-                    int velocity = noteEvent.Velocity;
-
-                    // Note on with velocity > 0
-                    if (command == (int)MidiCommandCode.NoteOn && velocity > 0)
-                    {
-                        // Add to active notes
-                        if (!activeMidiNotes.Contains(noteNumber))
-                        {
-                            lock (activeMidiNotes) activeMidiNotes.Add(noteNumber);
-                            if (TemporarySettings.MIDIDevices.useMIDIoutput)
-                            {
-                                foreach (int note in activeMidiNotes)
-                                {
-                                    MIDIIOUtils.PlayMidiNote(note, 1, true); // Play with sustain
-                                }
-                            }
-                            // If the note is already active, it does not need to be played again
-                            // it should be stopped and restarted if necessary.
-                            if (activeMidiNotes.Count == 1 && isAlternatingPlaying)
-                            {
-                                isAlternatingPlaying = false;
-                            }
-
-                            // Handle based on number of active notes
-                            if (activeMidiNotes.Count == 1)
-                            {
-                                // Single note mode - play directly without alternating
-                                int frequency = MIDIIOUtils.MidiNoteToFrequency(noteNumber);
-                                if (checkBox_bleeper_portamento.Checked)
-                                {
-                                    PlayPortamento(frequency, sustainUntilKeyUp: true);
-                                }
-                                else
-                                {
-                                    PlayBeepWithLabel(frequency, 0, true); // Continue until note off
-                                }
-                            }
-                            else if (activeMidiNotes.Count > 1 && !isAlternatingPlaying)
-                            {
-                                // Multiple notes: independently glide each voice in round-robin order.
-                                isAlternatingPlaying = true;
-                                portamentoCts?.Cancel();
-                                PlayAlternatingNotes();
-                            }
-                        }
-                    }
-                    // Note off or Note on with velocity 0 (equivalent to note off)
-                    else
-                    {
-                        // Remove from active notes
-                        if (activeMidiNotes.Contains(noteNumber))
-                        {
-                            lock (activeMidiNotes) activeMidiNotes.Remove(noteNumber);
-
-                            // If no more notes, stop all playback
-                            if (activeMidiNotes.Count == 0)
-                            {
-                                isAlternatingPlaying = false;
-                                CancelPolyphonicAlternation();
-                                portamentoCts.Cancel(); // Stop any running portamento
-                                MIDIIOUtils.StopAllNotes(); // Stop all MIDI notes
-
-                                // A held single note ends at NoteOff, irrespective of portamento type.
-                                NotePlayer.StopAllNotes();
-                                UpdateLabelVisible(false);
-                                // Keep the last pitch for a glide when the next MIDI key is pressed.
-                                // NoteOff silences the synth, but does not reset portamento history.
-                            }
-                            // If it was the last note in alternating mode, switch to single note mode
-                            else if (activeMidiNotes.Count == 1 && isAlternatingPlaying)
-                            {
-                                // Switch to single note mode
-                                isAlternatingPlaying = false;
-                                CancelPolyphonicAlternation();
-                                int remainingNote = activeMidiNotes[0];
-                                int frequency = MIDIIOUtils.MidiNoteToFrequency(remainingNote);
-                                if (checkBox_bleeper_portamento.Checked)
-                                {
-                                    PlayPortamento(frequency, sustainUntilKeyUp: true);
-                                }
-                                else
-                                {
-                                    PlayBeepWithLabel(frequency, 0, true);
-                                }
-                            }
-                        }
-                    }
+                    alreadyActive = activeMidiNotes.Contains(noteNumber);
+                    if (!alreadyActive)
+                        activeMidiNotes.Add(noteNumber);
+                    activeNotesSnapshot = activeMidiNotes.ToArray();
                 }
+
+                if (alreadyActive)
+                    return;
+
+                if (TemporarySettings.MIDIDevices.useMIDIoutput)
+                {
+                    foreach (int note in activeNotesSnapshot)
+                        MIDIIOUtils.PlayMidiNote(note, 1, true);
+                }
+
+                if (activeNotesSnapshot.Length == 1 && isAlternatingPlaying)
+                    isAlternatingPlaying = false;
+
+                if (activeNotesSnapshot.Length == 1)
+                {
+                    int frequency = MIDIIOUtils.MidiNoteToFrequency(noteNumber);
+                    if (checkBox_bleeper_portamento.Checked)
+                        PlayPortamento(frequency, sustainUntilKeyUp: true);
+                    else
+                        PlayBeepWithLabel(frequency, 0, true);
+                }
+                else if (activeNotesSnapshot.Length > 1 && !isAlternatingPlaying)
+                {
+                    isAlternatingPlaying = true;
+                    portamentoCts?.Cancel();
+                    PlayAlternatingNotes();
+                }
+                return;
+            }
+
+            int[] remainingNotes;
+            lock (activeMidiNotes)
+            {
+                activeMidiNotes.Remove(noteNumber);
+                remainingNotes = activeMidiNotes.ToArray();
+            }
+
+            if (remainingNotes.Length == 0)
+            {
+                isAlternatingPlaying = false;
+                CancelPolyphonicAlternation();
+                portamentoCts?.Cancel();
+                MIDIIOUtils.StopAllNotes();
+                NotePlayer.StopAllNotes();
+                UpdateLabelVisible(false);
+            }
+            else if (remainingNotes.Length == 1 && isAlternatingPlaying)
+            {
+                isAlternatingPlaying = false;
+                CancelPolyphonicAlternation();
+                int frequency = MIDIIOUtils.MidiNoteToFrequency(remainingNotes[0]);
+                if (checkBox_bleeper_portamento.Checked)
+                    PlayPortamento(frequency, sustainUntilKeyUp: true);
+                else
+                    PlayBeepWithLabel(frequency, 0, true);
             }
         }
 
@@ -7425,7 +7423,6 @@ namespace NeoBleeper
             if (portamentoCts != null)
             {
                 try { portamentoCts.Cancel(); } catch { }
-                portamentoCts.Dispose();
             }
             portamentoCts = new CancellationTokenSource();
             var token = portamentoCts.Token;
@@ -7525,7 +7522,8 @@ namespace NeoBleeper
                         }
                         else
                         {
-                            voices = pressedKeys.ToArray();
+                            lock (pressedKeysLock)
+                                voices = pressedKeys.ToArray();
                         }
 
                         if (voices.Length < 2) break;
@@ -7583,6 +7581,14 @@ namespace NeoBleeper
                 catch (Exception ex)
                 {
                     Logger.Log($"Alternating portamento error: {ex.Message}", Logger.LogTypes.Error);
+                }
+                finally
+                {
+                    if (token.IsCancellationRequested)
+                    {
+                        UpdateLabelVisible(false);
+                        NotePlayer.StopAllNotes();
+                    }
                 }
             }, token);
         }

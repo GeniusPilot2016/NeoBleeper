@@ -1322,8 +1322,9 @@ namespace NeoBleeper
                         ExtendedThinking = CommonAIEngine.SupportsExtendedThinking(selectedAIModel) &&
                                            checkBoxExtendedThinking.Checked,
                         MaxOutputTokens = 16384,
-                        // Recover valid musical lines if OpenRouter reaches max_tokens.
-                        AllowTruncatedOutput = selectedAIModel.provider == "OpenRouter",
+                        // Preserve text when supported providers reach their output limit,
+                        // so complete NBPML lines can be recovered before repair.
+                        AllowTruncatedOutput = selectedAIModel.provider is "OpenRouter" or "Google" or "OpenAI" or "Anthropic",
                         MaxOutputCharacters = 300000,
                         MaxDuration = TimeSpan.FromMinutes(5),
                         IdleTimeout = TimeSpan.FromSeconds(90),
@@ -1385,17 +1386,19 @@ namespace NeoBleeper
                                     out int recoveredLines))
                             {
                                 output = recovered;
-                                Logger.Log($"OpenRouter reached max_tokens. Recovered {recoveredLines} complete musical lines; the composition may be shorter than requested.",
+                                string providerName = selectedAIModel?.provider ?? "The selected provider";
+                                Logger.Log($"{providerName} reached its output limit. Recovered {recoveredLines} complete musical lines; the composition may be shorter than requested.",
                                     Logger.LogTypes.Warning);
                             }
                             else
                             {
                                 output = string.Empty;
                                 wasAnythingCreated = false;
-                                Logger.Log("OpenRouter reached max_tokens before a usable NBPML section was generated.",
+                                Logger.Log("The provider reached its output limit before a usable NBPML section was generated.",
                                     Logger.LogTypes.Warning);
                             }
                         }
+
                         // Remove ```xml and any surrounding text
                         Logger.Log("Processing AI output to extract valid NBPML...", Logger.LogTypes.Info);
                         output = RewriteOutput(output).Trim();
@@ -2029,11 +2032,14 @@ namespace NeoBleeper
                 // Check for new format first (title + errorMessage)
                 if (jsonDoc.RootElement.TryGetProperty("title", out var titleProp) &&
                     jsonDoc.RootElement.TryGetProperty("errorMessage", out var errorMessageProp) &&
-                    jsonDoc.RootElement.TryGetProperty("loggingMessage", out var loggingMessageProp))
+                    jsonDoc.RootElement.TryGetProperty("loggingMessage", out var loggingMessageProp) &&
+                    titleProp.ValueKind == System.Text.Json.JsonValueKind.String &&
+                    errorMessageProp.ValueKind == System.Text.Json.JsonValueKind.String &&
+                    loggingMessageProp.ValueKind == System.Text.Json.JsonValueKind.String)
                 {
-                    title = titleProp.GetString();
-                    errorMessage = errorMessageProp.GetString();
-                    loggingMessage = loggingMessageProp.GetString();
+                    title = titleProp.GetString() ?? title;
+                    errorMessage = errorMessageProp.GetString() ?? string.Empty;
+                    loggingMessage = loggingMessageProp.GetString() ?? string.Empty;
                 }
                 // Check for old format (error)
                 else if (jsonDoc.RootElement.TryGetProperty("error", out var errorProp))
@@ -2147,9 +2153,12 @@ namespace NeoBleeper
 
             try
             {
-                var xmlDoc = new XmlDocument();
+                var xmlDoc = new XmlDocument { XmlResolver = null };
                 // Clean the output before loading
                 var candidate = output.Trim();
+                if (candidate.Contains("<!DOCTYPE", StringComparison.OrdinalIgnoreCase) ||
+                    candidate.Contains("<!ENTITY", StringComparison.OrdinalIgnoreCase))
+                    return false;
                 // Load the XML
                 xmlDoc.LoadXml(candidate);
 
@@ -2340,12 +2349,28 @@ namespace NeoBleeper
 
             try
             {
-                var xmlDoc = new XmlDocument();
+                var xmlDoc = new XmlDocument { XmlResolver = null };
                 xmlDoc.LoadXml(nbpmlContent);
+                if (xmlDoc.DocumentType != null)
+                    return nbpmlContent;
+                if (nbpmlContent.Contains("<!ENTITY", StringComparison.OrdinalIgnoreCase))
+                    return nbpmlContent;
+
 
                 // Find and process CDATA sections
-                var cdataNodes = xmlDoc.SelectNodes("//text()[self::*[local-name()='']]"); // Select the CDATA nodes
-                foreach (XmlCDataSection cdata in cdataNodes)
+                var cdataSections = new List<XmlCDataSection>();
+                void CollectCData(XmlNode node)
+                {
+                    foreach (XmlNode child in node.ChildNodes)
+                    {
+                        if (child is XmlCDataSection cdata)
+                            cdataSections.Add(cdata);
+                        else if (child.HasChildNodes)
+                            CollectCData(child);
+                    }
+                }
+                CollectCData(xmlDoc);
+                foreach (XmlCDataSection cdata in cdataSections)
                 {
                     // Convert CDATA to regular text node
                     var parent = cdata.ParentNode;
@@ -2382,8 +2407,11 @@ namespace NeoBleeper
 
             try
             {
-                var xmlDoc = new XmlDocument();
+                var xmlDoc = new XmlDocument { XmlResolver = null };
                 xmlDoc.LoadXml(nbpmlContent);
+                if (xmlDoc.DocumentType != null)
+                    return nbpmlContent;
+
 
                 // Ad alanlarını kaldır
                 foreach (XmlNode node in xmlDoc.SelectNodes("//*"))
@@ -2426,8 +2454,11 @@ namespace NeoBleeper
 
             try
             {
-                var xmlDoc = new XmlDocument();
+                var xmlDoc = new XmlDocument { XmlResolver = null };
                 xmlDoc.LoadXml(nbpmlContent);
+                if (xmlDoc.DocumentType != null)
+                    return nbpmlContent;
+
 
                 // Remove invalid attributes
                 var allowedAttrs = new HashSet<string>(); // Empty for NBPML
@@ -2454,6 +2485,378 @@ namespace NeoBleeper
             {
                 return nbpmlContent;
             }
+        }
+
+        /// <summary>
+        /// Performs final, schema-aware NBPML normalization. This is intentionally more conservative
+        /// than the regex stages: malformed or unknown nodes are removed, valid known nodes are
+        /// completed, and no missing notes or note values are invented beyond safe musical defaults.
+        /// </summary>
+        private string EnsureCompleteNBPMLStructure(string nbpmlContent)
+        {
+            if (string.IsNullOrWhiteSpace(nbpmlContent))
+                return string.Empty;
+
+            if (nbpmlContent.Contains("<!DOCTYPE", StringComparison.OrdinalIgnoreCase) ||
+                nbpmlContent.Contains("<!ENTITY", StringComparison.OrdinalIgnoreCase))
+                return string.Empty;
+
+            try
+            {
+                var document = new XmlDocument { XmlResolver = null };
+                document.LoadXml(nbpmlContent);
+
+                XmlElement? root = document.DocumentElement;
+                if (root == null || !string.Equals(root.Name, "NeoBleeperProjectFile", StringComparison.OrdinalIgnoreCase))
+                    return string.Empty;
+
+                // Remove comments and processing instructions outside the content model.
+                foreach (XmlNode node in root.ChildNodes.Cast<XmlNode>().ToList())
+                {
+                    if (node is XmlComment || node is XmlProcessingInstruction)
+                        root.RemoveChild(node);
+                }
+
+                foreach (XmlElement child in root.ChildNodes.OfType<XmlElement>().ToList())
+                {
+                    if (!string.Equals(child.Name, "Settings", StringComparison.OrdinalIgnoreCase) &&
+                        !string.Equals(child.Name, "LineList", StringComparison.OrdinalIgnoreCase))
+                        root.RemoveChild(child);
+                }
+
+                foreach (XmlElement child in root.ChildNodes.OfType<XmlElement>()
+                    .Where(node => string.Equals(node.Name, "Settings", StringComparison.OrdinalIgnoreCase))
+                    .Skip(1).ToList())
+                    root.RemoveChild(child);
+                foreach (XmlElement child in root.ChildNodes.OfType<XmlElement>()
+                    .Where(node => string.Equals(node.Name, "LineList", StringComparison.OrdinalIgnoreCase))
+                    .Skip(1).ToList())
+                    root.RemoveChild(child);
+
+                foreach (XmlNode node in root.ChildNodes.Cast<XmlNode>().ToList())
+                {
+                    if (node is XmlText text && string.IsNullOrWhiteSpace(text.Value))
+                        root.RemoveChild(text);
+                }
+
+                static XmlElement GetOrAddElement(XmlElement parent, string name)
+                {
+                    XmlElement existing = parent.ChildNodes
+                        .OfType<XmlElement>()
+                        .FirstOrDefault(node => string.Equals(node.Name, name, StringComparison.OrdinalIgnoreCase));
+                    if (existing != null)
+                    {
+                        foreach (XmlElement duplicate in parent.ChildNodes
+                            .OfType<XmlElement>()
+                            .Where(node => string.Equals(node.Name, name, StringComparison.OrdinalIgnoreCase))
+                            .Skip(1)
+                            .ToList())
+                            parent.RemoveChild(duplicate);
+                        return existing;
+                    }
+
+                    XmlElement created = parent.OwnerDocument!.CreateElement(name);
+                    parent.AppendChild(created);
+                    return created;
+                }
+
+                static void SetText(XmlElement parent, string name, string value)
+                {
+                    XmlElement element = GetOrAddElement(parent, name);
+                    foreach (XmlNode child in element.ChildNodes.Cast<XmlNode>().ToList())
+                    {
+                        if (child is XmlElement)
+                            element.RemoveChild(child);
+                    }
+                    element.InnerText = value;
+                }
+
+                static string GetText(XmlElement parent, string name)
+                {
+                    XmlElement element = parent.ChildNodes
+                        .OfType<XmlElement>()
+                        .FirstOrDefault(node => string.Equals(node.Name, name, StringComparison.OrdinalIgnoreCase));
+                    return element?.InnerText.Trim() ?? string.Empty;
+                }
+
+                static string NormalizeBool(string value, bool defaultValue)
+                {
+                    if (bool.TryParse(value, out bool parsed)) return parsed ? "True" : "False";
+                    if (string.Equals(value, "yes", StringComparison.OrdinalIgnoreCase)) return "True";
+                    if (string.Equals(value, "no", StringComparison.OrdinalIgnoreCase)) return "False";
+                    return defaultValue ? "True" : "False";
+                }
+
+                XmlElement settings = GetOrAddElement(root, "Settings");
+
+                if (!settings.ChildNodes.OfType<XmlElement>().Any(node =>
+                    string.Equals(node.Name, "RandomSettings", StringComparison.OrdinalIgnoreCase)))
+                {
+                    XmlElement random = document.CreateElement("RandomSettings");
+                    settings.AppendChild(random);
+                }
+                XmlElement randomSettings = GetOrAddElement(settings, "RandomSettings");
+                SetText(randomSettings, "KeyboardOctave",
+                    int.TryParse(GetText(randomSettings, "KeyboardOctave"), out int octave) ? Math.Clamp(octave, 2, 9).ToString() : "4");
+                SetText(randomSettings, "BPM",
+                    int.TryParse(GetText(randomSettings, "BPM"), out int bpm) ? Math.Clamp(bpm, 40, 300).ToString() : "120");
+                SetText(randomSettings, "TimeSignature",
+                    int.TryParse(GetText(randomSettings, "TimeSignature"), out int signature) ? Math.Clamp(signature, 1, 32).ToString() : "4");
+                SetText(randomSettings, "NoteSilenceRatio",
+                    int.TryParse(GetText(randomSettings, "NoteSilenceRatio"), out int silence) ? Math.Clamp(silence, 5, 100).ToString() : "95");
+                SetText(randomSettings, "NoteLength",
+                    GetText(randomSettings, "NoteLength") switch
+                    {
+                        "0" or "Whole" => "0",
+                        "1" or "Half" => "1",
+                        "2" or "Quarter" => "2",
+                        "3" or "1/8" => "3",
+                        "4" or "1/16" => "4",
+                        "5" or "1/32" => "5",
+                        _ => "2"
+                    });
+                SetText(randomSettings, "AlternateTime",
+                    int.TryParse(GetText(randomSettings, "AlternateTime"), out int alternate) ? Math.Clamp(alternate, 5, 200).ToString() : "30");
+
+                if (!settings.ChildNodes.OfType<XmlElement>().Any(node =>
+                    string.Equals(node.Name, "PlaybackSettings", StringComparison.OrdinalIgnoreCase)))
+                {
+                    settings.AppendChild(document.CreateElement("PlaybackSettings"));
+                }
+                XmlElement playback = GetOrAddElement(settings, "PlaybackSettings");
+
+                if (!playback.ChildNodes.OfType<XmlElement>().Any(node =>
+                    string.Equals(node.Name, "ClickPlayNotes", StringComparison.OrdinalIgnoreCase)))
+                    playback.AppendChild(document.CreateElement("ClickPlayNotes"));
+                XmlElement clickPlayNotes = GetOrAddElement(playback, "ClickPlayNotes");
+                SetText(clickPlayNotes, "NoteClickPlay",
+                    NormalizeBool(GetText(clickPlayNotes, "NoteClickPlay"), true));
+                SetText(clickPlayNotes, "NoteClickAdd",
+                    NormalizeBool(GetText(clickPlayNotes, "NoteClickAdd"), false));
+
+                if (!playback.ChildNodes.OfType<XmlElement>().Any(node =>
+                    string.Equals(node.Name, "PlayNotes", StringComparison.OrdinalIgnoreCase)))
+                    playback.AppendChild(document.CreateElement("PlayNotes"));
+                XmlElement playNotes = GetOrAddElement(playback, "PlayNotes");
+                for (int i = 1; i <= 4; i++)
+                {
+                    SetText(playNotes, "PlayNote" + i,
+                        NormalizeBool(GetText(playNotes, "PlayNote" + i), true));
+                }
+
+                foreach (string directTag in new[]
+                         { "NoteClickPlay", "NoteClickAdd", "AddNote1", "AddNote2", "AddNote3", "AddNote4",
+                           "NoteReplace", "NoteLengthReplace", "ClickPlayNote1", "ClickPlayNote2", "ClickPlayNote3", "ClickPlayNote4" })
+                {
+                    XmlElement direct = playback.ChildNodes.OfType<XmlElement>()
+                        .FirstOrDefault(node => string.Equals(node.Name, directTag, StringComparison.OrdinalIgnoreCase));
+                    if (direct != null)
+                    {
+                        SetText(clickPlayNotes, directTag,
+                            NormalizeBool(direct.InnerText.Trim(), directTag == "NoteClickPlay"));
+                        playback.RemoveChild(direct);
+                    }
+                }
+
+                foreach (string directTag in new[]
+                         { "PlayNote1", "PlayNote2", "PlayNote3", "PlayNote4" })
+                {
+                    XmlElement direct = playback.ChildNodes.OfType<XmlElement>()
+                        .FirstOrDefault(node => string.Equals(node.Name, directTag, StringComparison.OrdinalIgnoreCase));
+                    if (direct != null)
+                    {
+                        SetText(playNotes, directTag,
+                            NormalizeBool(direct.InnerText.Trim(), true));
+                        playback.RemoveChild(direct);
+                    }
+                }
+
+                var allowedPlaybackTags = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+                    { "ClickPlayNotes", "PlayNotes" };
+                foreach (XmlElement child in playback.ChildNodes.OfType<XmlElement>().ToList())
+                {
+                    if (!allowedPlaybackTags.Contains(child.Name))
+                        playback.RemoveChild(child);
+                }
+
+                if (!root.ChildNodes.OfType<XmlElement>().Any(node =>
+                    string.Equals(node.Name, "LineList", StringComparison.OrdinalIgnoreCase)))
+                    root.AppendChild(document.CreateElement("LineList"));
+                XmlElement lineList = GetOrAddElement(root, "LineList");
+
+                foreach (XmlElement line in lineList.ChildNodes.OfType<XmlElement>()
+                    .Where(node => !string.Equals(node.Name, "Line", StringComparison.OrdinalIgnoreCase)).ToList())
+                    lineList.RemoveChild(line);
+
+                foreach (XmlElement line in lineList.ChildNodes.OfType<XmlElement>()
+                    .Where(node => string.Equals(node.Name, "Line", StringComparison.OrdinalIgnoreCase)).ToList())
+                {
+                    string length = GetText(line, "Length");
+                    length = length switch
+                    {
+                        "Whole" => "Whole",
+                        "Half" => "Half",
+                        "Quarter" => "Quarter",
+                        "1/8" => "1/8",
+                        "1/16" => "1/16",
+                        "1/32" => "1/32",
+                        "0" => "Whole",
+                        "1" => "Half",
+                        "2" => "Quarter",
+                        "3" => "1/8",
+                        "4" => "1/16",
+                        "5" => "1/32",
+                        _ => "Quarter"
+                    };
+                    SetText(line, "Length", length);
+
+                    SetText(line, "Mod", NormalizeLineMod(GetText(line, "Mod")));
+                    SetText(line, "Art", NormalizeLineArt(GetText(line, "Art")));
+
+                    for (int i = 1; i <= 4; i++)
+                    {
+                        string noteName = NormalizeNoteName(GetText(line, "Note" + i));
+                        XmlElement note = GetOrAddElement(line, "Note" + i);
+                        if (string.IsNullOrWhiteSpace(noteName))
+                        {
+                            foreach (XmlNode child in note.ChildNodes.Cast<XmlNode>().ToList())
+                                note.RemoveChild(child);
+                        }
+                        else
+                            note.InnerText = noteName;
+                    }
+
+                    // Keep only supported children. This removes foreign/model-generated tags.
+                    var allowedLineTags = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+                        { "Length", "Mod", "Art", "Note1", "Note2", "Note3", "Note4" };
+                    foreach (XmlElement child in line.ChildNodes.OfType<XmlElement>().ToList())
+                    {
+                        if (!allowedLineTags.Contains(child.Name))
+                            line.RemoveChild(child);
+                    }
+                }
+
+                // Migrates legacy/direct parameter tags into their modern settings containers.
+                foreach (string directTag in new[]
+                         { "KeyboardOctave", "BPM", "TimeSignature", "NoteSilenceRatio", "NoteLength", "AlternateTime" })
+                {
+                    XmlElement direct = settings.ChildNodes.OfType<XmlElement>()
+                        .FirstOrDefault(node => string.Equals(node.Name, directTag, StringComparison.OrdinalIgnoreCase));
+                    if (direct != null)
+                    {
+                        SetText(randomSettings, directTag, direct.InnerText);
+                        settings.RemoveChild(direct);
+                    }
+                }
+
+                foreach (string directTag in new[]
+                         { "NoteClickPlay", "NoteClickAdd", "AddNote1", "AddNote2", "AddNote3", "AddNote4",
+                           "NoteReplace", "NoteLengthReplace", "ClickPlayNote1", "ClickPlayNote2", "ClickPlayNote3", "ClickPlayNote4" })
+                {
+                    XmlElement direct = settings.ChildNodes.OfType<XmlElement>()
+                        .FirstOrDefault(node => string.Equals(node.Name, directTag, StringComparison.OrdinalIgnoreCase));
+                    if (direct != null)
+                    {
+                        SetText(clickPlayNotes, directTag,
+                            NormalizeBool(direct.InnerText.Trim(), directTag == "NoteClickPlay"));
+                        settings.RemoveChild(direct);
+                    }
+                }
+
+                foreach (string directTag in new[]
+                         { "PlayNote1", "PlayNote2", "PlayNote3", "PlayNote4" })
+                {
+                    XmlElement direct = settings.ChildNodes.OfType<XmlElement>()
+                        .FirstOrDefault(node => string.Equals(node.Name, directTag, StringComparison.OrdinalIgnoreCase));
+                    if (direct != null)
+                    {
+                        SetText(playNotes, directTag,
+                            NormalizeBool(direct.InnerText.Trim(), true));
+                        settings.RemoveChild(direct);
+                    }
+                }
+
+                // Remove unknown direct children from Settings.
+                var allowedSettingsTags = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+                    { "RandomSettings", "PlaybackSettings" };
+                foreach (XmlElement child in settings.ChildNodes.OfType<XmlElement>().ToList())
+                {
+                    if (!allowedSettingsTags.Contains(child.Name))
+                        settings.RemoveChild(child);
+                }
+
+                var allowedRandomTags = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+                    { "KeyboardOctave", "BPM", "TimeSignature", "NoteSilenceRatio", "NoteLength", "AlternateTime" };
+                foreach (XmlElement child in randomSettings.ChildNodes.OfType<XmlElement>().ToList())
+                {
+                    if (!allowedRandomTags.Contains(child.Name))
+                        randomSettings.RemoveChild(child);
+                }
+
+                var allowedClickTags = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+                    { "NoteClickPlay", "NoteClickAdd", "AddNote1", "AddNote2", "AddNote3", "AddNote4",
+                      "NoteReplace", "NoteLengthReplace", "ClickPlayNote1", "ClickPlayNote2", "ClickPlayNote3", "ClickPlayNote4" };
+                foreach (XmlElement child in clickPlayNotes.ChildNodes.OfType<XmlElement>().ToList())
+                {
+                    if (!allowedClickTags.Contains(child.Name))
+                        clickPlayNotes.RemoveChild(child);
+                }
+
+                var allowedPlayTags = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+                    { "PlayNote1", "PlayNote2", "PlayNote3", "PlayNote4" };
+                foreach (XmlElement child in playNotes.ChildNodes.OfType<XmlElement>().ToList())
+                {
+                    if (!allowedPlayTags.Contains(child.Name))
+                        playNotes.RemoveChild(child);
+                }
+
+                using var writer = new StringWriter();
+                document.Save(writer);
+                return writer.ToString();
+            }
+            catch (XmlException)
+            {
+                return string.Empty;
+            }
+        }
+
+        private static string NormalizeLineMod(string value)
+        {
+            if (string.Equals(value, "Dot", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(value, "Tri", StringComparison.OrdinalIgnoreCase))
+                return value.Equals("dot", StringComparison.OrdinalIgnoreCase) ? "Dot" : "Tri";
+            return string.Empty;
+        }
+
+        private static string NormalizeLineArt(string value)
+        {
+            if (string.Equals(value, "Sta", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(value, "Spi", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(value, "Fer", StringComparison.OrdinalIgnoreCase))
+            {
+                if (string.Equals(value, "Sta", StringComparison.OrdinalIgnoreCase)) return "Sta";
+                if (string.Equals(value, "Spi", StringComparison.OrdinalIgnoreCase)) return "Spi";
+                return "Fer";
+            }
+            return string.Empty;
+        }
+
+        private static string NormalizeNoteName(string value)
+        {
+            if (string.IsNullOrWhiteSpace(value)) return string.Empty;
+            string v = value.Trim().Replace("♯", "#").Replace("♭", "b");
+            Match match = Regex.Match(v, @"^([A-G])([#b]?)([1-9]|10)?$", RegexOptions.IgnoreCase);
+            if (!match.Success) return string.Empty;
+
+            string accidental = match.Groups[2].Value;
+            string note = match.Groups[1].Value.ToUpperInvariant() +
+                          (accidental.Equals("#", StringComparison.Ordinal) ? "#" :
+                           accidental.Equals("b", StringComparison.OrdinalIgnoreCase) ? "b" : "");
+            string octaveText = match.Groups[3].Value;
+            int octaveNumber = int.TryParse(octaveText, out int parsedOctave)
+                ? Math.Clamp(parsedOctave, 1, 10)
+                : 4;
+            return note + octaveNumber;
         }
 
         /// <summary>
@@ -3757,7 +4160,10 @@ namespace NeoBleeper
             try
             {
                 // Try to parse and reformat using XmlDocument for proper indentation
-                var nbpmlDoc = new XmlDocument(); // Fun fact: NBPML format of NeoBleeper is actually XML-based format
+                var nbpmlDoc = new XmlDocument { XmlResolver = null }; // Fun fact: NBPML format of NeoBleeper is actually XML-based format
+                if (nbpmlContent.Contains("<!DOCTYPE", StringComparison.OrdinalIgnoreCase) ||
+                    nbpmlContent.Contains("<!ENTITY", StringComparison.OrdinalIgnoreCase))
+                    throw new XmlException("DTD declarations are not allowed in NBPML content.");
                 nbpmlDoc.PreserveWhitespace = false;
                 nbpmlDoc.LoadXml(nbpmlContent);
 

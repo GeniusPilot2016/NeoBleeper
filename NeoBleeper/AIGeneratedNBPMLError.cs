@@ -131,8 +131,10 @@ namespace NeoBleeper
 
             try
             {
-                var doc = new XmlDocument();
+                var doc = new XmlDocument { XmlResolver = null };
                 doc.LoadXml(xml);
+                if (doc.DocumentType != null)
+                    throw new XmlException("DTD declarations are not allowed in NBPML content.");
                 parts.Add((xml, false));
             }
             catch (XmlException ex)

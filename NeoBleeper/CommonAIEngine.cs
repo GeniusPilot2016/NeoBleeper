@@ -73,29 +73,40 @@ namespace NeoBleeper
             string selection = NormalizeProvider(provider, allowAll: true);
             var result = new List<Model>();
 
-            if (selection == "All" || selection == "Google")
+            async Task AddProviderModelsAsync(string provider)
             {
-                string key = GetDecryptedKey("Google", required: false);
-                if (!string.IsNullOrEmpty(key))
-                    result.AddRange(await ListGeminiAsync(key, cancellationToken)
-                        .ConfigureAwait(false));
+                string key = GetDecryptedKey(provider, required: false);
+                if (string.IsNullOrEmpty(key)) return;
+
+                try
+                {
+                    IReadOnlyList<Model> models = provider switch
+                    {
+                        "Google" => await ListGeminiAsync(key, cancellationToken).ConfigureAwait(false),
+                        "OpenAI" => await ListOpenAiAsync(key, cancellationToken).ConfigureAwait(false),
+                        "Anthropic" => await ListAnthropicAsync(key, cancellationToken).ConfigureAwait(false),
+                        _ => throw new ArgumentOutOfRangeException(nameof(provider))
+                    };
+                    result.AddRange(models);
+                }
+                catch (Exception ex) when (selection == "All")
+                {
+                    // "All" is an aggregate catalog: one provider outage must not hide
+                    // models from the other configured providers.
+                }
             }
+
+            if (selection == "All" || selection == "Google")
+                await AddProviderModelsAsync("Google").ConfigureAwait(false);
 
             if (selection == "All" || selection == "OpenAI")
-            {
-                string key = GetDecryptedKey("OpenAI", required: false);
-                if (!string.IsNullOrEmpty(key))
-                    result.AddRange(await ListOpenAiAsync(key, cancellationToken)
-                        .ConfigureAwait(false));
-            }
+                await AddProviderModelsAsync("OpenAI").ConfigureAwait(false);
 
             if (selection == "All" || selection == "Anthropic")
-            {
-                string key = GetDecryptedKey("Anthropic", required: false);
-                if (!string.IsNullOrEmpty(key))
-                    result.AddRange(await ListAnthropicAsync(key, cancellationToken)
-                        .ConfigureAwait(false));
-            }
+                await AddProviderModelsAsync("Anthropic").ConfigureAwait(false);
+
+            if (selection == "All" && result.Count == 0)
+                throw new InvalidOperationException("No configured AI provider returned a usable text model catalog.");
 
             if (selection == "All" || selection == "OpenRouter")
             {
@@ -664,11 +675,55 @@ namespace NeoBleeper
                     }
                 }
 
+                if (provider == "Google" && TryGetArray(root, "candidates", out JsonElement candidates))
+                {
+                    foreach (JsonElement candidate in candidates.EnumerateArray())
+                    {
+                        if (string.Equals(GetString(candidate, "finishReason"), "MAX_TOKENS",
+                            StringComparison.OrdinalIgnoreCase))
+                        {
+                            if (!options.AllowTruncatedOutput)
+                                throw new InvalidOperationException(
+                                    "Google stopped at max_output_tokens before completing the response.");
+                            options.WasTruncated = true;
+                        }
+                    }
+                }
+
+                if (provider == "OpenAI" && kind == "response.incomplete" &&
+                    TryGetObject(root, "incomplete_details", out JsonElement incompleteDetails) &&
+                    string.Equals(GetString(incompleteDetails, "reason"), "max_output_tokens",
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    if (!options.AllowTruncatedOutput)
+                        throw new InvalidOperationException(
+                            "OpenAI stopped at max_output_tokens before completing the response.");
+                    options.WasTruncated = true;
+                }
+
                 if (provider == "Anthropic" && kind == "message_delta" &&
                     TryGetObject(root, "delta", out JsonElement messageDelta) &&
                     GetString(messageDelta, "stop_reason") == "max_tokens")
-                    throw new InvalidOperationException(
-                        "Anthropic stopped at max_tokens before completing the response.");
+                {
+                    if (!options.AllowTruncatedOutput)
+                        throw new InvalidOperationException(
+                            "Anthropic stopped at max_tokens before completing the response.");
+                    options.WasTruncated = true;
+                }
+
+                if (provider == "Anthropic" && kind == "message_stop")
+                {
+                    // Some Anthropic streams expose the stop reason only in message_delta,
+                    // while message_stop is the final event and must not be treated as text.
+                }
+
+                if (provider == "OpenAI" && kind == "response.failed" &&
+                    TryGetObject(root, "error", out JsonElement responseError))
+                    throw CreateApiRequestException(provider, null, responseError.GetRawText());
+
+                if (kind == "error" || currentEvent == "error")
+                    throw CreateApiRequestException(provider, null, data);
+
 
                 string delta = ExtractStreamText(provider, root, currentEvent);
                 if (delta.Length == 0) return;
@@ -712,6 +767,12 @@ namespace NeoBleeper
                     {
                         throw new TimeoutException(
                             "AI generation stopped: the provider stream was idle too long.");
+                    }
+                    catch (OperationCanceledException) when (
+                        !cancellationToken.IsCancellationRequested && deadline.IsCancellationRequested)
+                    {
+                        throw new TimeoutException(
+                            "AI generation stopped: the maximum generation duration was exceeded.");
                     }
                 }
 
@@ -1078,6 +1139,8 @@ namespace NeoBleeper
                 pageToken = nextToken;
             } while (true);
 
+            if (result.Count == 0)
+                throw new InvalidOperationException("Google returned no usable text models.");
             return result;
         }
 
@@ -1107,6 +1170,8 @@ namespace NeoBleeper
                     result.Add(new Model(name, FormatOpenAiDisplayName(name), "OpenAI"));
                 }
             }
+            if (result.Count == 0)
+                throw new InvalidOperationException("OpenAI returned no usable text models.");
             return result;
         }
 
@@ -1161,6 +1226,8 @@ namespace NeoBleeper
                 afterId = next;
             } while (true);
 
+            if (result.Count == 0)
+                throw new InvalidOperationException("Anthropic returned no usable text models.");
             return result;
         }
 
@@ -1345,7 +1412,15 @@ namespace NeoBleeper
                 throw CreateApiRequestException(provider, (int)response.StatusCode, body);
             }
 
-            return JsonDocument.Parse(body);
+            try
+            {
+                return JsonDocument.Parse(body);
+            }
+            catch (JsonException ex)
+            {
+                throw new InvalidOperationException(
+                    $"{provider} returned invalid JSON for the model catalog or API request.", ex);
+            }
         }
 
         private static string GeminiModelPath(string name)
