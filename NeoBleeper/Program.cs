@@ -54,8 +54,6 @@ namespace NeoBleeper
                 Thread.CurrentThread.Priority = ThreadPriority.Highest;
                 // Load settings first so ConfigureApplication can apply the correct language/theme
                 LoadSettingsIfNeeded(); // Load settings if needed (upgrade from previous versions)
-                EncryptionHelper encryptionHelper1 = new EncryptionHelper();
-                encryptionHelper1.MigrateSavedLegacyAPIKey(); // Migrate saved legacy API key if exists to new encrypted format
                 ConfigureApplication();
                 splashScreen = new SplashScreen(); // Create splash screen instance
                 splashScreen.Show();

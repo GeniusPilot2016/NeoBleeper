@@ -181,48 +181,12 @@ namespace NeoBleeper {
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Configuration.DefaultSettingValueAttribute("")]
-        public string geminiAPIKey {
-            get {
-                return ((string)(this["geminiAPIKey"]));
-            }
-            set {
-                this["geminiAPIKey"] = value;
-            }
-        }
-        
-        [global::System.Configuration.UserScopedSettingAttribute()]
-        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
-        [global::System.Configuration.DefaultSettingValueAttribute("")]
         public string preferredAIModel {
             get {
                 return ((string)(this["preferredAIModel"]));
             }
             set {
                 this["preferredAIModel"] = value;
-            }
-        }
-        
-        [global::System.Configuration.UserScopedSettingAttribute()]
-        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
-        [global::System.Configuration.DefaultSettingValueAttribute("Ohf3aR688kaRYSTu7lMeXPoSVUTFcS+WgraFY3mxda0=")]
-        public string Key {
-            get {
-                return ((string)(this["Key"]));
-            }
-            set {
-                this["Key"] = value;
-            }
-        }
-        
-        [global::System.Configuration.UserScopedSettingAttribute()]
-        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
-        [global::System.Configuration.DefaultSettingValueAttribute("TZnoSs4H8yQZ8kQTgZ7xwg==")]
-        public string IV {
-            get {
-                return ((string)(this["IV"]));
-            }
-            set {
-                this["IV"] = value;
             }
         }
         
