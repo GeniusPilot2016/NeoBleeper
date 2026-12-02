@@ -121,7 +121,7 @@ NeoBleeper permet aux utilisateurs d'ajouter et de modifier des notes facilement
 
 ## 🖥️📃 Configuration requise
 
-**Version Windows :** Windows 10 (1809 et supérieur) 64 bits/ARM64 (minimum)/Windows 11 (recommandé)
+**Version Windows :** Windows 10 (2004 et supérieur) 64 bits/ARM64 (minimum)/Windows 11 (recommandé)
 
 **Processeur :** Intel® Core i3 ou équivalent (64 bits), ou équivalent ARM64 (par exemple, Qualcomm Snapdragon) (minimum)
 
