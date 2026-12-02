@@ -32,9 +32,9 @@ Questo progetto è nella fase di **release candidate** e continua a essere perfe
 - ### 🖥️ Interfaccia intuitiva, familiare, più ergonomica e naturale
 NeoBleeper offre un'interfaccia intuitiva, familiare, ergonomica e più naturale, compatibile con display ad alta risoluzione, e velocizza il processo di adattamento per gli ex utenti di Bleeper Music Maker.
 
-  ![image](https://github.com/user-attachments/assets/bbb54084-744d-46d9-b117-b279b73961eb)
+  ![image](https://github.com/user-attachments/assets/fb9e0311-3511-4700-b0b3-f08fb8320955)
 
-  ![image](https://github.com/user-attachments/assets/c756324d-3104-4e34-8803-4d62d3b0b4b2)
+  ![image](https://github.com/user-attachments/assets/90506fb6-cada-43eb-ac3c-704f9566e0dc)
 
   ![image](https://github.com/user-attachments/assets/71f1579a-212d-405b-aa2b-5fa26f1d3a03)
 
@@ -80,7 +80,7 @@ Con le sue nuove funzionalità, NeoBleeper è più di un semplice remake di Blee
     NeoBleeper è il primo software al mondo per la riproduzione musicale di altoparlanti di sistema dotati di intelligenza artificiale.
     La creazione musicale con IA di NeoBleeper supporta più provider e non dipende più dall'API Google Gemini. Puoi creare musica con l'IA e riprodurla tramite l'altoparlante di sistema o un dispositivo di uscita MIDI.
 
-    ![image](https://github.com/user-attachments/assets/1b53a5b7-cd23-40e0-8113-1a63867b7d54)
+    ![image](https://github.com/user-attachments/assets/d2137ccd-2146-49f9-9fee-bef77f406600)
 
     ![image](https://github.com/user-attachments/assets/74ce590f-037b-4c26-acb5-c85adaa1087a)
     
@@ -119,7 +119,7 @@ Con le sue nuove funzionalità, NeoBleeper è più di un semplice remake di Blee
 
 ## 🖥️📃 Requisiti di sistema
 
-**Versione Windows:** Windows 10 (1809 e versioni successive) a 64 bit/ARM64 (minimo)/Windows 11 (consigliato)
+**Versione Windows:** Windows 10 (2004 e versioni successive) a 64 bit/ARM64 (minimo)/Windows 11 (consigliato)
 
 **CPU:** Intel® Core i3 o equivalente (64 bit) o ​​equivalente ARM64 (ad esempio, Qualcomm Snapdragon) (minimo)
 
