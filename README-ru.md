@@ -32,9 +32,9 @@ NeoBleeper — первое в мире программное обеспече�
 - ### 🖥️ Удобный, знакомый, более эргономичный и более естественный интерфейс
   NeoBleeper предлагает удобный, знакомый, эргономичный и более естественный интерфейс, совместимый с дисплеями высокого разрешения, и ускоряет процесс адаптации для бывших пользователей Bleeper Music Maker.
 
-  ![image](https://github.com/user-attachments/assets/8108be4a-d404-4553-aaed-6a18e4f1f3c4)
+  ![image](https://github.com/user-attachments/assets/a500844b-20ba-45b9-a3ce-92e23e75f1b9)
   
-  ![image](https://github.com/user-attachments/assets/74a30890-ca06-430d-9d62-08459518b2da)
+  ![image](https://github.com/user-attachments/assets/c1e62338-fd58-441a-a770-2fa0e599a747)
 
   ![image](https://github.com/user-attachments/assets/a10fe1a9-54bb-4395-9320-944f5f052d67)
 
@@ -80,7 +80,7 @@ NeoBleeper — первое в мире программное обеспече�
     NeoBleeper — первое в мире программное обеспечение для системного музыкального проигрывателя с поддержкой искусственного интеллекта.
     Создание музыки с помощью ИИ в NeoBleeper поддерживает нескольких поставщиков и больше не зависит от API Google Gemini. Вы можете создавать музыку с помощью ИИ и воспроизводить её через системный динамик или MIDI-устройство вывода.
 
-    ![image](https://github.com/user-attachments/assets/be9e156a-7bc3-421a-bf55-0e4908282538)
+    ![image](https://github.com/user-attachments/assets/fed326d8-777f-416b-b56c-96e7a8c2773d)
 
     ![image](https://github.com/user-attachments/assets/312e9317-3f05-4758-abde-6cde0e2755dd)
 
@@ -118,7 +118,7 @@ NeoBleeper — первое в мире программное обеспече�
 
 ## 🖥️📃 Системные требования
 
-**Версия Windows:** Windows 10 (1809 и выше) 64-разрядная/ARM64 (минимум)/Windows 11 (рекомендуется)
+**Версия Windows:** Windows 10 (2004 и выше) 64-разрядная/ARM64 (минимум)/Windows 11 (рекомендуется)
 
 **Процессор:** Intel® Core i3 или эквивалент (64-разрядный) или эквивалент ARM64 (например, Qualcomm Snapdragon) (минимум)
 
