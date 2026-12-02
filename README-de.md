@@ -33,9 +33,9 @@ Dieses Projekt befindet sich in der **Release-Candidate-Phase** und wird weiterh
   
 NeoBleeper bietet eine benutzerfreundliche, vertraute, ergonomischere und natürlichere Oberfläche, die mit hochauflösenden Displays kompatibel ist und die Eingewöhnung für ehemalige Bleeper Music Maker-Nutzer beschleunigt.
 
-  ![image](https://github.com/user-attachments/assets/2af7bdd7-1611-4df8-b0a6-fb23d8ea69e2)
+  ![image](https://github.com/user-attachments/assets/166daaac-5839-409b-8ef6-92c020543f44)
 
-  ![image](https://github.com/user-attachments/assets/65142fea-3c59-4625-9ad2-7c371589b3e8)
+  ![image](https://github.com/user-attachments/assets/f2f1e63e-f225-4d8b-8fb4-4f739f8ed186)
 
   ![image](https://github.com/user-attachments/assets/1d5e558e-0abf-437d-9143-16e4e626dc51)
 
@@ -87,7 +87,7 @@ Mit seinen neuen Funktionen ist NeoBleeper mehr als nur ein Remake des Bleeper M
     NeoBleeper ist die weltweit erste KI-fähige Musikplayer-Software für Systemlautsprecher.
     Die KI-Musikerstellung in NeoBleeper unterstützt mehrere Anbieter und ist nicht mehr von der Google-Gemini-API abhängig. Sie können Musik mit KI erstellen und über den Systemlautsprecher oder ein MIDI-Ausgabegerät abspielen.
 
-    ![image](https://github.com/user-attachments/assets/908fdddc-250a-47e2-b093-385dd0a65c2f)
+    ![image](https://github.com/user-attachments/assets/80345f3a-32ca-4d2e-94b4-c07234792d5e)
 
     ![image](https://github.com/user-attachments/assets/d84ef475-3da5-4aa0-a146-5a97639ccc46)
 
