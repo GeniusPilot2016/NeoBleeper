@@ -117,7 +117,7 @@ This project is in the **release candidate** stage. It is still being refined, s
 
 ## 🖥️📃 System Requirements
 
-**Windows Version:** Windows 10 (1809 and above) 64-bit/ARM64 (minimum)/Windows 11 (recommended)
+**Windows Version:** Windows 10 (2004 and above) 64-bit/ARM64 (minimum)/Windows 11 (recommended)
 
 **CPU:** Intel® Core i3 or equivalent (64-bit), or ARM64 equivalent (e.g., Qualcomm Snapdragon) (minimum)
 
