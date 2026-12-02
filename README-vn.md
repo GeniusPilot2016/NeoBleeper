@@ -32,9 +32,9 @@ Dự án hiện đang ở giai đoạn **release candidate (bản ứng viên ph
 - ### 🖥️ Giao diện thân thiện, quen thuộc, tiện dụng hơn và tự nhiên hơn
   NeoBleeper mang đến giao diện thân thiện, quen thuộc, tiện dụng và tự nhiên hơn, tương thích với màn hình độ phân giải cao, đồng thời tăng tốc quá trình thích ứng cho những người dùng Bleeper Music Maker trước đây.
 
-  ![image](https://github.com/user-attachments/assets/6cb5a9d4-850c-44d0-b860-99d8c77655d6)
+  ![image](https://github.com/user-attachments/assets/68fdd391-e93d-487f-bceb-a4ba8a64e164)
   
-  ![image](https://github.com/user-attachments/assets/98ff07e2-eed9-49f6-ae83-14ed129a026b)
+  ![image](https://github.com/user-attachments/assets/540ba289-2d86-4e6d-a8ae-d374a4d4738f)
 
   ![image](https://github.com/user-attachments/assets/7207bacd-cea5-4a74-8bd8-9634823920ea)
 
@@ -80,7 +80,7 @@ Dự án hiện đang ở giai đoạn **release candidate (bản ứng viên ph
   NeoBleeper là phần mềm phát nhạc loa hệ thống hỗ trợ AI đầu tiên trên thế giới.
   Tính năng tạo nhạc bằng AI của NeoBleeper hỗ trợ nhiều nhà cung cấp và không còn phụ thuộc vào API Google Gemini. Bạn có thể tạo nhạc bằng AI và phát qua loa hệ thống hoặc thiết bị đầu ra MIDI.
 
-  ![image](https://github.com/user-attachments/assets/591dd6a8-df32-4708-8399-01ec4c1a6fdb)
+  ![image](https://github.com/user-attachments/assets/8d3af9b2-8790-4929-ba38-1936255bca06)
 
   ![image](https://github.com/user-attachments/assets/046d2856-1816-46bc-8c41-e23cf4055175)
 
@@ -118,7 +118,7 @@ Dự án hiện đang ở giai đoạn **release candidate (bản ứng viên ph
 
 ## 🖥️📃 Yêu cầu hệ thống
 
-**Phiên bản Windows:** Windows 10 (1809 trở lên) 64-bit/ARM64 (tối thiểu)/Windows 11 (khuyến nghị)
+**Phiên bản Windows:** Windows 10 (2004 trở lên) 64-bit/ARM64 (tối thiểu)/Windows 11 (khuyến nghị)
 
 **CPU:** Intel® Core i3 hoặc tương đương (64-bit) hoặc ARM64 tương đương (ví dụ: Qualcomm Snapdragon) (tối thiểu)
 
