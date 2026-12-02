@@ -13,7 +13,7 @@ NeoBleeper is the world's first AI-enabled tune creation software using the syst
 [![Issues](https://img.shields.io/github/issues-raw/GeniusPilot2016/NeoBleeper?style=flat-square)](https://github.com/GeniusPilot2016/NeoBleeper/issues)
 [![PRs](https://img.shields.io/github/issues-pr/GeniusPilot2016/NeoBleeper?style=flat-square)](https://github.com/GeniusPilot2016/NeoBleeper/pulls)
 [![GitHub forks](https://img.shields.io/github/forks/GeniusPilot2016/NeoBleeper?style=social)](https://github.com/GeniusPilot2016/NeoBleeper/network/members)
-[![Beta](https://img.shields.io/badge/status-beta-orange?style=flat-square)](https://github.com/GeniusPilot2016/NeoBleeper)
+[![Release Candidate](https://img.shields.io/badge/status-release--candidate-orange?style=flat-square)](https://github.com/GeniusPilot2016/NeoBleeper)
 
 ![image](https://github.com/user-attachments/assets/efe2efff-f6b5-49d4-a0d7-424e47a997ce)
 
@@ -23,7 +23,7 @@ NeoBleeper is the world's first AI-enabled tune creation software using the syst
 
 ## 🚧 Status
 
-This project is **still in development** and this version is the **beta release**. Please use the program with this in mind and provide feedback to help improve future releases.
+This project is in the **release candidate** stage. It is still being refined, so please share feedback to help improve future releases.
 
 ## ✨ Features
 
@@ -76,7 +76,7 @@ This project is **still in development** and this version is the **beta release*
   
   - #### 🤖 System speaker meets AI
     NeoBleeper is world's first AI-enabled system speaker music player software.
-    Thanks to the AI-enabled music creation feature powered by Google Gemini™ in the NeoBleeper program, you can create music with AI and play it through the system speaker or MIDI output device.
+    NeoBleeper's AI music creation is multi-provider and is no longer dependent on the Google Gemini API. Create music with AI and play it through the system speaker or a MIDI output device.
 
     ![image](https://github.com/user-attachments/assets/a093f4ca-fb12-49d4-b3a5-19d46ef8ce1b)
 
@@ -139,7 +139,7 @@ You can run NeoBleeper easily without compiling by using the pre-built executabl
    - Visit the [Releases](https://github.com/GeniusPilot2016/NeoBleeper/releases) page on GitHub.
 
 2. **Download the Zip File**
-   - Find the latest release, then download the zip file (for example: `neobleeper-1.0.0-beta-x64.zip` or similar, depending on your system).
+   - Find the latest release, then download the zip file (for example: `neobleeper-1.0.0-rc-x64.zip` or similar, depending on your system).
 
 3. **Extract the Zip File**
    - Right-click the downloaded zip file and choose "Extract All..." (on Windows), or use your preferred zip extractor.

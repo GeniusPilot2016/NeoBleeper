@@ -15,7 +15,7 @@ NeoBleeper è il primo software al mondo per la creazione di brani musicali basa
 [![Issues](https://img.shields.io/github/issues-raw/GeniusPilot2016/NeoBleeper?style=flat-square)](https://github.com/GeniusPilot2016/NeoBleeper/issues)
 [![PRs](https://img.shields.io/github/issues-pr/GeniusPilot2016/NeoBleeper?style=flat-square)](https://github.com/GeniusPilot2016/NeoBleeper/pulls)
 [![GitHub forks](https://img.shields.io/github/forks/GeniusPilot2016/NeoBleeper?style=social)](https://github.com/GeniusPilot2016/NeoBleeper/network/members)
-[![Beta](https://img.shields.io/badge/status-beta-orange?style=flat-square)](https://github.com/GeniusPilot2016/NeoBleeper)
+[![Release Candidate](https://img.shields.io/badge/status-release--candidate-orange?style=flat-square)](https://github.com/GeniusPilot2016/NeoBleeper)
 
 ![image](https://github.com/user-attachments/assets/23a2692a-bd55-45f6-86e5-bc95babbb651)
 
@@ -25,7 +25,7 @@ NeoBleeper è il primo software al mondo per la creazione di brani musicali basa
 
 ## 🚧 Stato
 
-Questo progetto è **ancora in fase di sviluppo** e questa versione è la **versione beta**. Si prega di utilizzare il programma tenendo presente questo aspetto e di fornire feedback per contribuire a migliorare le versioni future.
+Questo progetto è nella fase di **release candidate** e continua a essere perfezionato. Condividi il tuo feedback per contribuire a migliorare le versioni future.
 
 ## ✨ Caratteristiche
 
@@ -78,7 +78,7 @@ Con le sue nuove funzionalità, NeoBleeper è più di un semplice remake di Blee
   
   - #### 🤖 L'altoparlante di sistema incontra l'intelligenza artificiale
     NeoBleeper è il primo software al mondo per la riproduzione musicale di altoparlanti di sistema dotati di intelligenza artificiale.
-    Grazie alla funzionalità di creazione musicale basata sull'intelligenza artificiale, supportata da Google Gemini™ nel programma NeoBleeper, puoi creare musica con l'intelligenza artificiale e riprodurla tramite l'altoparlante di sistema o un dispositivo di uscita MIDI.
+    La creazione musicale con IA di NeoBleeper supporta più provider e non dipende più dall'API Google Gemini. Puoi creare musica con l'IA e riprodurla tramite l'altoparlante di sistema o un dispositivo di uscita MIDI.
 
     ![image](https://github.com/user-attachments/assets/1b53a5b7-cd23-40e0-8113-1a63867b7d54)
 
@@ -140,7 +140,7 @@ Con le sue nuove funzionalità, NeoBleeper è più di un semplice remake di Blee
 - Visita la pagina [Releases](https://github.com/GeniusPilot2016/NeoBleeper/releases) su GitHub.
 
 2. **Scarica il file zip**
-- Trova l'ultima release, quindi scarica il file zip (ad esempio: `neobleeper-1.0.0-beta-x64.zip` o simile, a seconda del sistema).
+- Trova l'ultima release, quindi scarica il file zip (ad esempio: `neobleeper-1.0.0-rc-x64.zip` o simile, a seconda del sistema).
 
 3. **Estrarre il file zip**
 - Fai clic con il pulsante destro del mouse sul file zip scaricato e scegli "Estrai tutto..." (su Windows), oppure utilizza il tuo estrattore zip preferito.
