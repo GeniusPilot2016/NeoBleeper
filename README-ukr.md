@@ -1,4 +1,4 @@
-(https://github.com/user-attachments/assets/b2fb9e46-853c-4d77-9554-9c5abfaf39a6)
+![image](https://github.com/user-attachments/assets/b2fb9e46-853c-4d77-9554-9c5abfaf39a6)
 
 # 🖥️🎶🎹🤖 NeoBleeper: Майже забуте обладнання зустрічається з сучасними технологіями
 
