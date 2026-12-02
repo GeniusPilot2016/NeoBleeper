@@ -41,20 +41,12 @@ namespace NeoBleeper
         /// <returns>true if the library is successfully loaded; otherwise, false.</returns>
         private static bool TryLoadDll()
         {
-            var pawnioPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "PawnIO");
-            if (!string.IsNullOrEmpty(pawnioPath))
-            {
-                try
-                {
-                    LoadLibrary(Path.Combine(pawnioPath, "PawnIOLib.dll"));
-                    return true;
-                }
-                catch
-                {
-                    return false;
-                }
-            }
-            return false;
+            string pawnioPath = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+                "PawnIO");
+
+            IntPtr module = LoadLibrary(Path.Combine(pawnioPath, "PawnIOLib.dll"));
+            return module != IntPtr.Zero;
         }
 
         /// <summary>
@@ -66,21 +58,32 @@ namespace NeoBleeper
         /// <returns>A 32-bit unsigned integer representing the version of the PawnIO library.</returns>
         public static uint Version()
         {
-            TryLoadDll();
+            if (!TryLoadDll())
+                throw new DllNotFoundException("PawnIOLib.dll could not be loaded.");
+
             pawnio_version(out var version);
             return version;
         }
 
         public PawnIOWrapper()
         {
-            TryLoadDll();
+            if (!TryLoadDll())
+                throw new DllNotFoundException("PawnIOLib.dll could not be loaded.");
+
             pawnio_open(out _handle);
+            if (_handle == IntPtr.Zero)
+                throw new InvalidOperationException("PawnIO could not open a native handle.");
         }
 
         public PawnIOWrapper(byte[] bytes)
         {
-            TryLoadDll();
+            if (!TryLoadDll())
+                throw new DllNotFoundException("PawnIOLib.dll could not be loaded.");
+
             pawnio_open(out _handle);
+            if (_handle == IntPtr.Zero)
+                throw new InvalidOperationException("PawnIO could not open a native handle.");
+
             Load(bytes);
         }
 
@@ -96,6 +99,11 @@ namespace NeoBleeper
         /// <param name="bytes">The byte array containing the data to load. Cannot be null.</param>
         public void Load(byte[] bytes)
         {
+            if (_handle == IntPtr.Zero)
+                throw new InvalidOperationException("PawnIO is not initialized.");
+            if (bytes == null)
+                throw new ArgumentNullException(nameof(bytes));
+
             pawnio_load(_handle, bytes, (IntPtr)bytes.Length);
         }
 
@@ -110,9 +118,23 @@ namespace NeoBleeper
         /// less than or equal to the specified output length, depending on the operation's result.</returns>
         public long[] Execute(string name, long[] input, int outLength)
         {
+            if (_handle == IntPtr.Zero)
+                throw new InvalidOperationException("PawnIO is not initialized.");
+            if (string.IsNullOrWhiteSpace(name))
+                throw new ArgumentException("Operation name is required.", nameof(name));
+            if (input == null)
+                throw new ArgumentNullException(nameof(input));
+            if (outLength < 0)
+                throw new ArgumentOutOfRangeException(nameof(outLength));
+
             var outArray = new long[outLength];
             pawnio_execute(_handle, name, input, (IntPtr)input.Length, outArray, (IntPtr)outArray.Length, out var returnLength);
-            Array.Resize(ref outArray, (int)returnLength);
+
+            long returnedLength = returnLength.ToInt64();
+            if (returnedLength < 0 || returnedLength > outArray.Length)
+                throw new InvalidOperationException("PawnIO returned an invalid output length.");
+
+            Array.Resize(ref outArray, (int)returnedLength);
             return outArray;
         }
 

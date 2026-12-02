@@ -1107,6 +1107,9 @@
   <data name="MessageInvalidOrCorruptedMusicFile" xml:space="preserve">
     <value>Недійсний або пошкоджений музичний файл</value>
   </data>
+  <data name="MessageMusicProjectFileExceedsMaximumSupportedSize" xml:space="preserve">
+    <value>Файл музичного проєкту перевищує максимально підтримуваний розмір.</value>
+  </data>
   <data name="NotificationTitleAIMusicCreated" xml:space="preserve">
     <value>Музику за допомогою штучного інтелекту створено</value>
   </data>

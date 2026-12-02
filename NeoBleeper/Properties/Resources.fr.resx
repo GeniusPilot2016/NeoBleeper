@@ -1105,6 +1105,9 @@ Pour utiliser cette fonctionnalité, cochez la case « Utiliser la sortie MIDI�
   <data name="MessageInvalidOrCorruptedMusicFile" xml:space="preserve">
     <value>Fichier musical invalide ou corrompu</value>
   </data>
+  <data name="MessageMusicProjectFileExceedsMaximumSupportedSize" xml:space="preserve">
+    <value>Le fichier du projet musical dépasse la taille maximale prise en charge.</value>
+  </data>
   <data name="NotificationTitleAIMusicCreated" xml:space="preserve">
     <value>Musique générée par l'IA</value>
   </data>

@@ -1105,6 +1105,9 @@ Para usar esta función, marque la casilla "Usar salida MIDI" en la pestaña "Di
   <data name="MessageInvalidOrCorruptedMusicFile" xml:space="preserve">
     <value>Archivo de música no válido o dañado</value>
   </data>
+  <data name="MessageMusicProjectFileExceedsMaximumSupportedSize" xml:space="preserve">
+    <value>El archivo del proyecto musical supera el tamaño máximo admitido.</value>
+  </data>
   <data name="NotificationTitleAIMusicCreated" xml:space="preserve">
     <value>Música generada por IA</value>
   </data>

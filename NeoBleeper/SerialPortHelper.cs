@@ -161,8 +161,14 @@ namespace NeoBleeper
         {
             await Task.Run(async () =>
             {
-                frequency *= (int)Math.Pow(2, TemporarySettings.MicrocontrollerSettings.stepperMotorOctave - 2);
-                int RPM = (int)(frequency * 60.0); // Convert frequency in Hz to RPM
+                if (duration < 0)
+                    return;
+
+                duration = Math.Min(duration, 60000);
+                int octave = Math.Clamp(TemporarySettings.MicrocontrollerSettings.stepperMotorOctave, 1, 10);
+                long adjustedFrequency = (long)Math.Clamp(frequency, 1, 20000) * (1L << (octave - 2));
+                adjustedFrequency = Math.Clamp(adjustedFrequency, 1L, 20000L);
+                int RPM = (int)Math.Clamp(adjustedFrequency * 60L, 1L, 30000L);
 
                 try
                 {
@@ -230,7 +236,14 @@ namespace NeoBleeper
         {
             await Task.Run(async () =>
             {
-                frequency *= (int)Math.Pow(2, TemporarySettings.MicrocontrollerSettings.stepperMotorOctave - 2);
+                if (duration < 0)
+                    return;
+
+                duration = Math.Min(duration, 60000);
+                int octave = Math.Clamp(TemporarySettings.MicrocontrollerSettings.stepperMotorOctave, 1, 10);
+                long adjustedFrequency = (long)Math.Clamp(frequency, 1, 20000) * (1L << (octave - 2));
+                frequency = (int)Math.Clamp(adjustedFrequency, 1L, 20000L);
+
                 try
                 {
                     lock (_lockObject)

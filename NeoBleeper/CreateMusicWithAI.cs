@@ -1112,20 +1112,24 @@ namespace NeoBleeper
             {
                 try
                 {
-                    // Check for sensitive information in the prompt before proceeding
-                    if (SensitiveInformationHandler.ContainsPrivateInformation(textBoxPrompt.Text))
+                    string prompt = !string.IsNullOrWhiteSpace(textBoxPrompt.Text)
+                        ? textBoxPrompt.Text.Trim()
+                        : textBoxPrompt.PlaceholderText.Trim(); // Use placeholder if textbox is empty
+
+                    // Check the exact prompt that will be sent to the AI provider.
+                    if (SensitiveInformationHandler.ContainsPrivateInformation(prompt))
                     {
                         Logger.Log("Sensitive information detected in the prompt. Please remove any personal or sensitive data and try again.", Logger.LogTypes.Warning);
                         MessageForm.Show(this, Resources.WarningSensitiveInformation, Resources.WarningSensitiveInformationTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                         textBoxPrompt.Text = string.Empty; // Clear the prompt to prevent accidental resubmission
                         return;
                     }
+
                     // Create music with the selected Gemini, OpenAI or Anthropic model.
                     string startMessage = CommonAIEngine.SupportsExtendedThinking(selectedAIModel) ?
                         (checkBoxExtendedThinking.Checked == true ? "Starting music generation with AI using extended thinking..." : "Starting music generation with AI without using extended thinking...") :
                             "Starting music generation with AI...";
                     Logger.Log(startMessage, Logger.LogTypes.Info);
-                    string prompt = !string.IsNullOrWhiteSpace(textBoxPrompt.Text) ? textBoxPrompt.Text.Trim() : textBoxPrompt.PlaceholderText.Trim(); // Use placeholder if textbox is empty
 
                     /* The "makeshift rubbish prompt template" (aka system prompt) to create "chaotic" music 
                     by creating NBPML text (Fun fact: I wasn't know what system prompt is. 

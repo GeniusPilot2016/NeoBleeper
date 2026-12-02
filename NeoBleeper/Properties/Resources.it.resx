@@ -1104,6 +1104,9 @@ Spunta la casella di controllo "Usa uscita MIDI" nella scheda "Dispositivi" nell
   <data name="MessageInvalidOrCorruptedMusicFile" xml:space="preserve">
     <value>File musicale non valido o danneggiato</value>
   </data>
+  <data name="MessageMusicProjectFileExceedsMaximumSupportedSize" xml:space="preserve">
+    <value>Il file del progetto musicale supera la dimensione massima supportata.</value>
+  </data>
   <data name="NotificationTitleAIMusicCreated" xml:space="preserve">
     <value>Musica creata dall'IA</value>
   </data>

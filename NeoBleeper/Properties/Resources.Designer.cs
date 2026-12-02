@@ -1748,6 +1748,15 @@ namespace NeoBleeper.Properties {
                 return ResourceManager.GetString("MessageInvalidOrCorruptedMusicFile", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Music project file exceeds the maximum supported size. benzeri yerelleştirilmiş bir dize arar.
+        /// </summary>
+        public static string MessageMusicProjectFileExceedsMaximumSupportedSize {
+            get {
+                return ResourceManager.GetString("MessageMusicProjectFileExceedsMaximumSupportedSize", resourceCulture);
+            }
+        }
         
         /// <summary>
         ///   The language has been changed and the application will now restart to apply the new language, and changes in open projects will be discarded. benzeri yerelleştirilmiş bir dize arar.

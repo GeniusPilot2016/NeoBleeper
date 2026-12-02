@@ -99,6 +99,16 @@ namespace NeoBleeper
             public static int timeSignature = 4;
         }
         private bool isClosing = false;
+        private const long MaximumProjectFileSizeBytes = 32 * 1024 * 1024;
+
+        private static bool IsProjectFileSizeAllowed(string filePath)
+        {
+            if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath))
+                return false;
+
+            return new FileInfo(filePath).Length <= MaximumProjectFileSizeBytes;
+        }
+
         string currentFilePath;
         public Boolean isMusicPlaying = false;
         Boolean isFileValid = false;
@@ -1503,6 +1513,13 @@ namespace NeoBleeper
         private void FileParser(string filename)
         {
             StopPlayingAllSounds(); // Stop all sounds before opening all modal dialogs or creating a new file
+
+            if (!IsProjectFileSizeAllowed(filename))
+            {
+                Logger.Log("Music project file exceeds the maximum supported size.", Logger.LogTypes.Error);
+                MessageForm.Show(this, Resources.MessageMusicProjectFileExceedsMaximumSupportedSize, String.Empty, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
             ClearOpenedProject(); // Clear current project data
             saveFileDialog.FileName = string.Empty;
             lbl_measure_value.Text = "1";
@@ -1915,6 +1932,12 @@ namespace NeoBleeper
         /// <returns>A NeoBleeperProjectFile object representing the data contained in the specified XML file.</returns>
         public static NBPMLFile.NeoBleeperProjectFile DeserializeXML(string filePath)
         {
+            if (!IsProjectFileSizeAllowed(filePath))
+            {
+                Logger.Log("XML project file exceeds the maximum supported size.", Logger.LogTypes.Error);
+                return null;
+            }
+
             try
             {
                 var settings = new XmlReaderSettings
@@ -5110,6 +5133,13 @@ namespace NeoBleeper
                 }
                 else
                 {
+                    if (!IsProjectFileSizeAllowed(fileName))
+                    {
+                        Logger.Log("Project file exceeds the maximum supported size.", Logger.LogTypes.Error);
+                        MessageForm.Show(this, Resources.MessageInvalidOrCorruptedMusicFile, String.Empty, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        return;
+                    }
+
                     string fileContent = File.ReadAllText(fileName);
                     var kind = DetectProjectFileKind(fileContent);
 

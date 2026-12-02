@@ -1105,6 +1105,9 @@ Vui lòng chọn hộp kiểm "Sử dụng đầu ra MIDI" từ tab "Thiết b�
   <data name="MessageInvalidOrCorruptedMusicFile" xml:space="preserve">
     <value>Tệp nhạc không hợp lệ hoặc bị hỏng</value>
   </data>
+  <data name="MessageMusicProjectFileExceedsMaximumSupportedSize" xml:space="preserve">
+    <value>Tệp dự án âm nhạc vượt quá kích thước tối đa được hỗ trợ.</value>
+  </data>
   <data name="NotificationTitleAIMusicCreated" xml:space="preserve">
     <value>Âm nhạc do AI tạo ra</value>
   </data>

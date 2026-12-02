@@ -1106,6 +1106,9 @@ Bu özelliği kullanmak için lütfen ayarlardaki "Cihazlar" sekmesinden "MIDI �
   <data name="MessageInvalidOrCorruptedMusicFile" xml:space="preserve">
     <value>Geçersiz veya bozuk müzik dosyası</value>
   </data>
+  <data name="MessageMusicProjectFileExceedsMaximumSupportedSize" xml:space="preserve">
+    <value>Müzik proje dosyası desteklenen maksimum boyutu aşıyor.</value>
+  </data>
   <data name="NotificationTitleAIMusicCreated" xml:space="preserve">
     <value>Yapay Zeka Müziği Oluşturuldu</value>
   </data>

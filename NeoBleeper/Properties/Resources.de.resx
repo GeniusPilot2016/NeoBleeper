@@ -1105,6 +1105,9 @@ Um diese Funktion zu nutzen, aktivieren Sie bitte das Kontrollkästchen „MIDI-
   <data name="MessageInvalidOrCorruptedMusicFile" xml:space="preserve">
     <value>Ungültige oder beschädigte Musikdatei</value>
   </data>
+  <data name="MessageMusicProjectFileExceedsMaximumSupportedSize" xml:space="preserve">
+    <value>Die Musikprojektdatei überschreitet die maximal unterstützte Größe.</value>
+  </data>
   <data name="NotificationTitleAIMusicCreated" xml:space="preserve">
     <value>KI-Musik erstellt</value>
   </data>

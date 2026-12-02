@@ -1137,6 +1137,9 @@ Please check "Use MIDI output" checkbox from "Devices" tab in settings or unchec
   <data name="MessageInvalidOrCorruptedMusicFile" xml:space="preserve">
     <value>Invalid or corrupted music file</value>
   </data>
+  <data name="MessageMusicProjectFileExceedsMaximumSupportedSize" xml:space="preserve">
+    <value>Music project file exceeds the maximum supported size.</value>
+  </data>
   <data name="NotificationTitleAIMusicCreated" xml:space="preserve">
     <value>AI Music Created</value>
   </data>
