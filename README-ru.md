@@ -15,7 +15,7 @@ NeoBleeper — первое в мире программное обеспече�
 [![Issues](https://img.shields.io/github/issues-raw/GeniusPilot2016/NeoBleeper?style=flat-square)](https://github.com/GeniusPilot2016/NeoBleeper/issues)
 [![PRs](https://img.shields.io/github/issues-pr/GeniusPilot2016/NeoBleeper?style=flat-square)](https://github.com/GeniusPilot2016/NeoBleeper/pulls)
 [![GitHub forks](https://img.shields.io/github/forks/GeniusPilot2016/NeoBleeper?style=social)](https://github.com/GeniusPilot2016/NeoBleeper/network/members)
-[![Beta](https://img.shields.io/badge/status-beta-orange?style=flat-square)](https://github.com/GeniusPilot2016/NeoBleeper)
+[![Release Candidate](https://img.shields.io/badge/status-release--candidate-orange?style=flat-square)](https://github.com/GeniusPilot2016/NeoBleeper)
 
 ![image](https://github.com/user-attachments/assets/7a19f9af-8644-4b63-b8bc-ccead90b042c)
 
@@ -25,7 +25,7 @@ NeoBleeper — первое в мире программное обеспече�
 
 ## 🚧 Статус
 
-Этот проект **всё ещё находится в разработке**, а данная версия — **бета-версия**. Пожалуйста, используйте программу с учётом этого и оставляйте отзывы, которые помогут улучшить будущие версии.
+Проект находится на этапе **кандидата на выпуск** и продолжает дорабатываться. Поделитесь отзывами, чтобы помочь улучшить будущие версии.
 
 ## ✨ Функции
 
@@ -78,7 +78,7 @@ NeoBleeper — первое в мире программное обеспече�
 
   - #### 🤖 Системный динамик встречает ИИ
     NeoBleeper — первое в мире программное обеспечение для системного музыкального проигрывателя с поддержкой искусственного интеллекта.
-    Благодаря функции создания музыки с использованием ИИ на базе Google Gemini™ в программе NeoBleeper вы можете создавать музыку с помощью ИИ и воспроизводить её через системный динамик или MIDI-устройство вывода.
+    Создание музыки с помощью ИИ в NeoBleeper поддерживает нескольких поставщиков и больше не зависит от API Google Gemini. Вы можете создавать музыку с помощью ИИ и воспроизводить её через системный динамик или MIDI-устройство вывода.
 
     ![image](https://github.com/user-attachments/assets/be9e156a-7bc3-421a-bf55-0e4908282538)
 
@@ -140,7 +140,7 @@ NeoBleeper — первое в мире программное обеспече�
 - Посетите страницу [Releases](https://github.com/GeniusPilot2016/NeoBleeper/releases) на GitHub.
 
 2. **Скачайте ZIP-файл**
-- Найдите последний релиз, затем скачайте ZIP-файл (например, `neobleeper-1.0.0-beta-x64.zip` или аналогичный, в зависимости от вашей системы).
+- Найдите последний релиз, затем скачайте ZIP-файл (например, `neobleeper-1.0.0-rc-x64.zip` или аналогичный, в зависимости от вашей системы).
 
 3. **Распакуйте ZIP-файл**
 - Щёлкните правой кнопкой мыши по загруженному ZIP-файлу и выберите «Извлечь всё...» (в Windows) или воспользуйтесь предпочитаемым вами ZIP-архиватором.

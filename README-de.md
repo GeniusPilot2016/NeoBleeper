@@ -15,7 +15,7 @@ NeoBleeper ist die weltweit erste KI-gestützte Software zur Musikproduktion, di
 [![Issues](https://img.shields.io/github/issues-raw/GeniusPilot2016/NeoBleeper?style=flat-square)](https://github.com/GeniusPilot2016/NeoBleeper/issues)
 [![PRs](https://img.shields.io/github/issues-pr/GeniusPilot2016/NeoBleeper?style=flat-square)](https://github.com/GeniusPilot2016/NeoBleeper/pulls)
 [![GitHub forks](https://img.shields.io/github/forks/GeniusPilot2016/NeoBleeper?style=social)](https://github.com/GeniusPilot2016/NeoBleeper/network/members)
-[![Beta](https://img.shields.io/badge/status-beta-orange?style=flat-square)](https://github.com/GeniusPilot2016/NeoBleeper)
+[![Release Candidate](https://img.shields.io/badge/status-release--candidate-orange?style=flat-square)](https://github.com/GeniusPilot2016/NeoBleeper)
 
 ![image](https://github.com/user-attachments/assets/5831942b-be33-4b7d-8dce-4aca21dc7b33)
 
@@ -25,7 +25,7 @@ NeoBleeper ist die weltweit erste KI-gestützte Software zur Musikproduktion, di
 
 ## 🚧 Status
 
-Dieses Projekt befindet sich **noch in der Entwicklung** und diese Version ist die **Betaversion**. Bitte berücksichtigen Sie dies bei der Nutzung des Programms und geben Sie Feedback, um zukünftige Versionen zu verbessern.
+Dieses Projekt befindet sich in der **Release-Candidate-Phase** und wird weiterhin verfeinert. Bitte teilen Sie uns Ihr Feedback mit, damit wir zukünftige Versionen verbessern können.
 
 ## ✨ Funktionen
 
@@ -85,7 +85,7 @@ Mit seinen neuen Funktionen ist NeoBleeper mehr als nur ein Remake des Bleeper M
   - #### 🤖 Systemlautsprecher trifft KI
     
     NeoBleeper ist die weltweit erste KI-fähige Musikplayer-Software für Systemlautsprecher.
-    Dank der KI-gestützten Musikerstellungsfunktion von Google Gemini™ im NeoBleeper-Programm können Sie Musik mit KI erstellen und über den Systemlautsprecher oder ein MIDI-Ausgabegerät abspielen.
+    Die KI-Musikerstellung in NeoBleeper unterstützt mehrere Anbieter und ist nicht mehr von der Google-Gemini-API abhängig. Sie können Musik mit KI erstellen und über den Systemlautsprecher oder ein MIDI-Ausgabegerät abspielen.
 
     ![image](https://github.com/user-attachments/assets/908fdddc-250a-47e2-b093-385dd0a65c2f)
 
@@ -153,7 +153,7 @@ Sie können NeoBleeper ganz einfach ohne Kompilierung ausführen, indem Sie die 
 
 2. **ZIP-Datei herunterladen**
 
-- Suchen Sie die neueste Version und laden Sie die ZIP-Datei herunter (z. B. `neobleeper-1.0.0-beta-x64.zip` oder ähnlich, je nach System).
+- Suchen Sie die neueste Version und laden Sie die ZIP-Datei herunter (z. B. `neobleeper-1.0.0-rc-x64.zip` oder ähnlich, je nach System).
 
 3. **ZIP-Datei entpacken**
 

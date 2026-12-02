@@ -15,7 +15,7 @@ NeoBleeper là phần mềm tạo giai điệu hỗ trợ AI đầu tiên trên 
 [![Issues](https://img.shields.io/github/issues-raw/GeniusPilot2016/NeoBleeper?style=flat-square)](https://github.com/GeniusPilot2016/NeoBleeper/issues)
 [![PRs](https://img.shields.io/github/issues-pr/GeniusPilot2016/NeoBleeper?style=flat-square)](https://github.com/GeniusPilot2016/NeoBleeper/pulls)
 [![GitHub forks](https://img.shields.io/github/forks/GeniusPilot2016/NeoBleeper?style=social)](https://github.com/GeniusPilot2016/NeoBleeper/network/members)
-[![Beta](https://img.shields.io/badge/status-beta-orange?style=flat-square)](https://github.com/GeniusPilot2016/NeoBleeper)
+[![Release Candidate](https://img.shields.io/badge/status-release--candidate-orange?style=flat-square)](https://github.com/GeniusPilot2016/NeoBleeper)
 
 ![image](https://github.com/user-attachments/assets/da50377a-e684-499f-bfd2-584f5d4bb5b6)
 
@@ -25,7 +25,7 @@ NeoBleeper là phần mềm tạo giai điệu hỗ trợ AI đầu tiên trên 
 
 ## 🚧 Trạng thái
 
-Dự án này **vẫn đang trong quá trình phát triển** và phiên bản này là **bản beta**. Vui lòng sử dụng chương trình với lưu ý này và cung cấp phản hồi để giúp cải thiện các bản phát hành trong tương lai.
+Dự án hiện đang ở giai đoạn **release candidate (bản ứng viên phát hành)** và vẫn đang được hoàn thiện. Vui lòng chia sẻ phản hồi để giúp cải thiện các bản phát hành trong tương lai.
 
 ## ✨ Tính năng
 
@@ -78,7 +78,7 @@ Dự án này **vẫn đang trong quá trình phát triển** và phiên bản n
 
 - #### 🤖 Loa hệ thống kết hợp AI
   NeoBleeper là phần mềm phát nhạc loa hệ thống hỗ trợ AI đầu tiên trên thế giới.
-  Nhờ tính năng tạo nhạc hỗ trợ AI do Google Gemini™ cung cấp trong chương trình NeoBleeper, bạn có thể tạo nhạc bằng AI và phát qua loa hệ thống hoặc thiết bị đầu ra MIDI.
+  Tính năng tạo nhạc bằng AI của NeoBleeper hỗ trợ nhiều nhà cung cấp và không còn phụ thuộc vào API Google Gemini. Bạn có thể tạo nhạc bằng AI và phát qua loa hệ thống hoặc thiết bị đầu ra MIDI.
 
   ![image](https://github.com/user-attachments/assets/591dd6a8-df32-4708-8399-01ec4c1a6fdb)
 
@@ -140,7 +140,7 @@ Bạn có thể chạy NeoBleeper dễ dàng mà không cần biên dịch bằn
 - Truy cập trang [Bản phát hành](https://github.com/GeniusPilot2016/NeoBleeper/releases) trên GitHub.
 
 2. **Tải xuống Tệp Zip**
-- Tìm phiên bản phát hành mới nhất, sau đó tải xuống tệp zip (ví dụ: `neobleeper-1.0.0-beta-x64.zip` hoặc tương tự, tùy thuộc vào hệ thống của bạn).
+- Tìm phiên bản phát hành mới nhất, sau đó tải xuống tệp zip (ví dụ: `neobleeper-1.0.0-rc-x64.zip` hoặc tương tự, tùy thuộc vào hệ thống của bạn).
 
 3. **Giải nén Tệp Zip**
 - Nhấp chuột phải vào tệp zip đã tải xuống và chọn "Giải nén Tất cả..." (trên Windows) hoặc sử dụng trình giải nén zip ưa thích của bạn.
