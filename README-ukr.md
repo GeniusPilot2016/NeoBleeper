@@ -1,4 +1,4 @@
-![neobleeper_banner](https://github.com/user-attachments/assets/b2fb9e46-853c-4d77-9554-9c5abfaf39a6)
+<img width="1025" height="786" alt="image" src="https://github.com/user-attachments/assets/8112e1ed-777c-450e-b396-0d45dd6a59f9" />![neobleeper_banner](https://github.com/user-attachments/assets/b2fb9e46-853c-4d77-9554-9c5abfaf39a6)
 
 # 🖥️🎶🎹🤖 NeoBleeper: Майже забуте обладнання зустрічається з сучасними технологіями
 
@@ -32,9 +32,9 @@ NeoBleeper — це перше у світі програмне забезпеч
 - ### 🖥️ Зручний, знайомий, більш ергономічний та більш природний інтерфейс
   NeoBleeper пропонує зручний, знайомий, ергономічний та більш природний інтерфейс, сумісний з дисплеями високої роздільної здатності, та пришвидшує процес адаптації для колишніх користувачів Bleeper Music Maker.
   
-  ![image](https://github.com/user-attachments/assets/54440a2e-ac1b-4a79-acd1-e2bd8278cf80)
+  ![image](https://github.com/user-attachments/assets/5079750c-7bd3-49d1-8efd-b0dbd62fd721)
 
-  ![image](https://github.com/user-attachments/assets/2e42981c-0299-4ee2-9dfa-b644e576ac01)
+  ![image](https://github.com/user-attachments/assets/3f7b83cc-abcf-4faa-b267-8298ae609540)
 
   ![image](https://github.com/user-attachments/assets/3a350027-20f2-4e37-9ccb-ec65a909600c)
 
@@ -80,7 +80,7 @@ NeoBleeper — це перше у світі програмне забезпеч
     NeoBleeper — це перше у світі програмне забезпечення для музичного плеєра з підтримкою штучного інтелекту для системних динаміків.
     Функція створення музики за допомогою ШІ в NeoBleeper підтримує кількох постачальників і більше не залежить від API Google Gemini. Ви можете створювати музику за допомогою ШІ та відтворювати її через системний динамік або MIDI-пристрій виводу.
 
-    ![image](https://github.com/user-attachments/assets/4cd64b85-9aab-49ac-9e04-0685fce05974)
+    ![image](https://github.com/user-attachments/assets/a8d2c63e-258b-46a0-ba29-97206cccd06d)
 
     ![image](https://github.com/user-attachments/assets/8e79c79b-0f1a-424d-8461-b941540e924e)
   
