@@ -1,4 +1,4 @@
-<img width="1025" height="786" alt="image" src="https://github.com/user-attachments/assets/8112e1ed-777c-450e-b396-0d45dd6a59f9" />![neobleeper_banner](https://github.com/user-attachments/assets/b2fb9e46-853c-4d77-9554-9c5abfaf39a6)
+(https://github.com/user-attachments/assets/b2fb9e46-853c-4d77-9554-9c5abfaf39a6)
 
 # 🖥️🎶🎹🤖 NeoBleeper: Майже забуте обладнання зустрічається з сучасними технологіями
 
