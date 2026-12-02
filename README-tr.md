@@ -32,9 +32,9 @@ Bu proje **release candidate (sürüm adayı)** aşamasındadır ve iyileştiril
 - ### 🖥️ Kullanıcı dostu, tanıdık, daha ergonomik ve daha doğal arayüz
   NeoBleeper, yüksek çözünürlüklü ekranlarla uyumlu, kullanıcı dostu, tanıdık, ergonomik ve daha doğal bir arayüz sunar ve eski Bleeper Music Maker kullanıcılarının uyum sürecini hızlandırır.
 
-  ![image](https://github.com/user-attachments/assets/27a96f21-3935-4949-ae7b-72414f52eecc)
+  ![image](https://github.com/user-attachments/assets/6e1d0766-cdb2-4186-b9b0-9748a7e38e00)
 
-  ![image](https://github.com/user-attachments/assets/746a6597-1b0e-4a77-b078-2b7ff19f1d53)
+  ![image](https://github.com/user-attachments/assets/f156060c-345a-4f97-8fcd-63c55e143aca)
 
   ![image](https://github.com/user-attachments/assets/a08e0ff6-f82e-4f56-b67b-588416762be5)
 
@@ -81,7 +81,7 @@ Kullanıcı dostu, tanıdık ve daha doğal arayüzüyle, zaman işareti ayarlam
     NeoBleeper, dünyanın ilk yapay zeka destekli sistem hoparlörü ile müzik çalma yazılımıdır.
     NeoBleeper'ın yapay zeka ile müzik oluşturma özelliği birden fazla sağlayıcıyı destekler ve artık Google Gemini API'sine bağlı değildir. Yapay zeka ile müzik oluşturabilir ve sistem hoparlöründen veya MIDI çıkış cihazından çalabilirsiniz.
 
-    ![image](https://github.com/user-attachments/assets/50b80dbb-ef68-485e-94f6-56f89f596a9d)
+    ![image](https://github.com/user-attachments/assets/bd2d1094-3b25-45fa-95f4-9f8d29d947e4)
 
     ![image](https://github.com/user-attachments/assets/f1ec8508-57a4-43c7-8965-dc613950f773)
     
@@ -119,7 +119,7 @@ Kullanıcı dostu, tanıdık ve daha doğal arayüzüyle, zaman işareti ayarlam
 
 ## 🖥️📃 Sistem Gereksinimleri
 
-**Windows Sürümü:** Windows 10 (1809 ve üzeri) 64 bit/ARM64 (minimum)/Windows 11 (önerilen)
+**Windows Sürümü:** Windows 10 (2004 ve üzeri) 64 bit/ARM64 (minimum)/Windows 11 (önerilen)
 
 **CPU:** Intel® Core i3 veya eşdeğeri (64 bit) ya da ARM64 eşdeğeri (örneğin Qualcomm Snapdragon) (minimum)
 
