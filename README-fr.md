@@ -32,9 +32,9 @@ Ce projet est au stade de **version candidate** et continue d'être peaufiné. N
   
 NeoBleeper offre une interface conviviale, familière, plus ergonomique et plus naturelle, compatible avec les écrans haute résolution, et accélère le processus d'adaptation pour les anciens utilisateurs de Bleeper Music Maker.
 
-  ![image](https://github.com/user-attachments/assets/2118c051-5c07-4b12-a933-b0b3dc4e6322)
+  ![image](https://github.com/user-attachments/assets/207cc9f8-fe5c-45b0-be15-f1bea22331fe)
 
-  ![image](https://github.com/user-attachments/assets/4b90629c-57bc-466c-ae09-8997b1be0daa)
+  ![image](https://github.com/user-attachments/assets/ed798877-7c16-4d15-bbb8-97a41591aa21)
 
   ![image](https://github.com/user-attachments/assets/65d49664-a0c8-4be9-ac02-9aa347988fcd)
 
@@ -80,7 +80,7 @@ NeoBleeper permet aux utilisateurs d'ajouter et de modifier des notes facilement
     NeoBleeper est le premier logiciel de lecture de musique pour haut-parleurs système basé sur l'IA au monde.
     La création musicale par IA de NeoBleeper prend en charge plusieurs fournisseurs et ne dépend plus de l'API Google Gemini. Vous pouvez créer de la musique avec l'IA et la diffuser via le haut-parleur système ou un périphérique de sortie MIDI.
 
-    ![image](https://github.com/user-attachments/assets/a7feffcc-cd2d-4fe5-9ae3-b083a185229e)
+    ![image](https://github.com/user-attachments/assets/1c3257d4-f932-41ce-9b78-788a5d709265)
 
     ![image](https://github.com/user-attachments/assets/5a1f747d-a410-436e-a7a5-dbdf5a741757)
     
