@@ -129,7 +129,7 @@ Mit seinen neuen Funktionen ist NeoBleeper mehr als nur ein Remake des Bleeper M
 
 ## 🖥️📃 Systemanforderungen
 
-**Windows-Version:** Windows 10 (ab Version 1809) 64-Bit/ARM64 (mindestens)/Windows 11 (empfohlen)
+**Windows-Version:** Windows 10 (ab Version 2004) 64-Bit/ARM64 (mindestens)/Windows 11 (empfohlen)
 
 **CPU:** Intel® Core i3 oder gleichwertig (64-Bit) oder ARM64-Äquivalent (z. B. Qualcomm Snapdragon) (mindestens)
 
