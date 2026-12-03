@@ -14,6 +14,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
+using System.Configuration;
 using NeoBleeper.Properties;
 using static NeoBleeper.Logger;
 using static UIHelper;
@@ -595,14 +596,28 @@ namespace NeoBleeper
         {
             if (!Settings1.Default.HasSettingsUpgraded)
             {
-                bool formerState = Settings1.Default.HasSettingsUpgraded;
-                Settings1.Default.Upgrade();
-                Settings1.Default.Save();
-                bool currentState = Settings1.Default.HasSettingsUpgraded;
-                if (formerState == currentState) // This means no saved settings is found from previous versions
+                // Check for actual saved user settings, not the migration flag.
+                var settings = Settings1.Default;
+                bool hasSavedSettings = false;
+                foreach (SettingsProperty property in settings.Properties)
                 {
-                    isFirstRun = true; // Mark as first run if no saved settings is found
-                    SetLanguageBasedOnOSLanguage(); // Set language based on OS language if no saved settings is found
+                    if (property.Attributes[typeof(UserScopedSettingAttribute)] == null)
+                        continue;
+
+                    // Access the current value to populate PropertyValues.
+                    _ = settings[property.Name];
+                    if (settings.PropertyValues[property.Name]?.UsingDefaultValue == false ||
+                        settings.GetPreviousVersion(property.Name) != null)
+                    {
+                        hasSavedSettings = true;
+                        break;
+                    }
+                }
+                settings.Upgrade();
+                if (!hasSavedSettings)
+                {
+                    isFirstRun = true;
+                    SetLanguageBasedOnOSLanguage();
                 }
                 Settings1.Default.HasSettingsUpgraded = true;
                 Settings1.Default.Save();

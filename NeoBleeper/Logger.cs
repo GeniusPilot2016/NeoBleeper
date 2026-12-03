@@ -66,7 +66,40 @@ namespace NeoBleeper
         }
 
 
-        private static int _shutdownStarted;
+        // The high bit closes admission; the remaining bits count reserved queue slots.
+        private const int Closed = int.MinValue;
+        private const int CountMask = int.MaxValue;
+        private const int MaximumPendingLogs = 16384;
+        private const int ShutdownTimeoutMilliseconds = 3000;
+        private static int _queueState;
+        private static long _droppedLogs;
+
+        private static bool IsShuttingDown => Volatile.Read(ref _queueState) < 0;
+        private static bool HasPendingLogs => (Volatile.Read(ref _queueState) & CountMask) != 0;
+
+        private static bool TryTake(out LogEntry entry)
+        {
+            if (!_pendingLogs.TryDequeue(out entry)) return false;
+            Interlocked.Decrement(ref _queueState);
+            return true;
+        }
+
+        private static FileStream OpenLogStream()
+        {
+            try
+            {
+                return new FileStream(_logPath, FileMode.Create, FileAccess.Write,
+                    FileShare.Read, 64 * 1024, FileOptions.SequentialScan);
+            }
+            catch (IOException)
+            {
+                // Another instance may own DebugLog.txt. Never truncate its log.
+                string path = Path.Combine(Path.GetDirectoryName(_logPath)!,
+                    $"DebugLog-{Environment.ProcessId}-{Guid.NewGuid():N}.txt");
+                return new FileStream(path, FileMode.CreateNew, FileAccess.Write,
+                    FileShare.Read, 64 * 1024, FileOptions.SequentialScan);
+            }
+        }
 
         static Logger()
         {
@@ -270,16 +303,28 @@ namespace NeoBleeper
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static void Log(string message, LogTypes logTypes)
         {
-            if (Volatile.Read(ref _shutdownStarted) != 0)
+            // Reserve a slot atomically with the shutdown check. No waiting for I/O.
+            while (true)
             {
-                return;
+                int state = Volatile.Read(ref _queueState);
+                if (state < 0) return;
+                if ((state & CountMask) >= MaximumPendingLogs)
+                {
+                    Interlocked.Increment(ref _droppedLogs);
+                    return;
+                }
+                if (Interlocked.CompareExchange(ref _queueState, state + 1, state) == state)
+                    break;
             }
-
-            // Stopwatch.GetTimestamp() is substantially cheaper than DateTime.Now.
-            // No event is signaled here: avoiding a kernel transition is important for
-            // audio/render loops and other latency-sensitive callers.
-            _pendingLogs.Enqueue(
-                new LogEntry(Stopwatch.GetTimestamp(), message ?? string.Empty, logTypes));
+            try
+            {
+                _pendingLogs.Enqueue(new LogEntry(Stopwatch.GetTimestamp(), message ?? string.Empty, logTypes));
+            }
+            catch
+            {
+                Interlocked.Decrement(ref _queueState);
+                throw;
+            }
         }
 
         /// <summary>
@@ -289,13 +334,7 @@ namespace NeoBleeper
         {
             try
             {
-                using FileStream stream = new FileStream(
-                    _logPath,
-                    FileMode.Create,
-                    FileAccess.Write,
-                    FileShare.ReadWrite,
-                    bufferSize: 64 * 1024,
-                    options: FileOptions.SequentialScan);
+                using FileStream stream = OpenLogStream();
 
                 using StreamWriter writer = new StreamWriter(
                     stream,
@@ -328,13 +367,13 @@ namespace NeoBleeper
                 var flushTimer = Stopwatch.StartNew();
                 bool hasUnflushedData = false;
 
-                while (Volatile.Read(ref _shutdownStarted) == 0 || !_pendingLogs.IsEmpty)
+                while (!IsShuttingDown || HasPendingLogs)
                 {
                     batch.Clear();
                     int processed = 0;
 
                     while (processed < MaximumBatchSize &&
-                           _pendingLogs.TryDequeue(out LogEntry entry))
+                           TryTake(out LogEntry entry))
                     {
                         string message;
                         try
@@ -369,14 +408,22 @@ namespace NeoBleeper
                         processed++;
                     }
 
-                    if (processed != 0)
+                    long dropped = Interlocked.Exchange(ref _droppedLogs, 0);
+                    if (dropped != 0)
+                    {
+                        string warning = $"[Warning] Logger dropped {dropped} entries because the queue was full.";
+                        batch.AppendLine(warning);
+                        if (_mirrorEntriesToDebugOutput) WriteDebugLine(warning);
+                    }
+
+                    if (batch.Length != 0)
                     {
                         // One write per batch dramatically lowers StreamWriter overhead.
                         writer.Write(batch);
                         hasUnflushedData = true;
                     }
 
-                    bool shuttingDown = Volatile.Read(ref _shutdownStarted) != 0;
+                    bool shuttingDown = IsShuttingDown;
 
                     // Flushing less often is important. Flush() is performed entirely on
                     // this background thread, and DebugLog.txt is still updated promptly.
@@ -388,7 +435,7 @@ namespace NeoBleeper
                         flushTimer.Restart();
                     }
 
-                    if (processed == 0 && !shuttingDown)
+                    if (processed == 0)
                     {
                         // Log() never signals this event. It is used only to wake the
                         // polling writer immediately during shutdown.
@@ -412,10 +459,10 @@ namespace NeoBleeper
 
         private static void DrainPendingLogsToDebugOutput()
         {
-            while (Volatile.Read(ref _shutdownStarted) == 0 || !_pendingLogs.IsEmpty)
+            while (!IsShuttingDown || HasPendingLogs)
             {
                 bool processed = false;
-                while (_pendingLogs.TryDequeue(out LogEntry entry))
+                while (TryTake(out LogEntry entry))
                 {
                     processed = true;
                     string message;
@@ -435,7 +482,10 @@ namespace NeoBleeper
                     }
                 }
 
-                if (!processed && Volatile.Read(ref _shutdownStarted) == 0)
+                long dropped = Interlocked.Exchange(ref _droppedLogs, 0);
+                if (dropped != 0 && _mirrorEntriesToDebugOutput)
+                    WriteDebugLine($"Logger dropped {dropped} entries because the queue was full.");
+                if (!processed)
                     _shutdownEvent.WaitOne(PollIntervalMilliseconds);
             }
         }
@@ -480,7 +530,7 @@ namespace NeoBleeper
         /// </summary>
         public static void Shutdown()
         {
-            if (Interlocked.Exchange(ref _shutdownStarted, 1) != 0)
+            if (Interlocked.Or(ref _queueState, Closed) < 0)
             {
                 return;
             }
@@ -489,12 +539,8 @@ namespace NeoBleeper
 
             if (Thread.CurrentThread != _writerThread)
             {
-                _writerThread.Join();
+                _writerThread.Join(ShutdownTimeoutMilliseconds);
             }
         }
-
-
-
-
     }
 }
