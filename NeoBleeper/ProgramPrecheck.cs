@@ -7,7 +7,7 @@ namespace NeoBleeper
     {
         public static bool IsARM64()
         {
-            return RuntimeInformation.ProcessArchitecture == Architecture.Arm64;
+            return RuntimeInformation.OSArchitecture == Architecture.Arm64;
         }
 
         public static bool IsPawnIOInstalled()
