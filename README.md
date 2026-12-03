@@ -13,7 +13,7 @@ NeoBleeper is the world's first AI-enabled tune creation software using the syst
 [![Issues](https://img.shields.io/github/issues-raw/GeniusPilot2016/NeoBleeper?style=flat-square)](https://github.com/GeniusPilot2016/NeoBleeper/issues)
 [![PRs](https://img.shields.io/github/issues-pr/GeniusPilot2016/NeoBleeper?style=flat-square)](https://github.com/GeniusPilot2016/NeoBleeper/pulls)
 [![GitHub forks](https://img.shields.io/github/forks/GeniusPilot2016/NeoBleeper?style=social)](https://github.com/GeniusPilot2016/NeoBleeper/network/members)
-[![Beta](https://img.shields.io/badge/status-beta-orange?style=flat-square)](https://github.com/GeniusPilot2016/NeoBleeper)
+[![Release Candidate](https://img.shields.io/badge/status-release--candidate-orange?style=flat-square)](https://github.com/GeniusPilot2016/NeoBleeper)
 
 ![image](https://github.com/user-attachments/assets/efe2efff-f6b5-49d4-a0d7-424e47a997ce)
 
@@ -23,16 +23,16 @@ NeoBleeper is the world's first AI-enabled tune creation software using the syst
 
 ## 🚧 Status
 
-This project is **still in development** and this version is the **beta release**. Please use the program with this in mind and provide feedback to help improve future releases.
+This project is in the **release candidate** stage. It is still being refined, so please share feedback to help improve future releases.
 
 ## ✨ Features
 
 - ### 🖥️ User-friendly, familiar, more ergonomic and more natural interface
   NeoBleeper offers a user-friendly, familiar, ergonomic and more natural interface that compatible with high resolution displays, and speeds up the adaptation process for former Bleeper Music Maker users.
 
-  ![image](https://github.com/user-attachments/assets/e7cbe4c0-6d5c-46ad-aec5-ad37cf3c9cd4)
+  ![image](https://github.com/user-attachments/assets/848f4b24-39d5-4a80-9c76-583dd34a0fbe)
 
-  ![image](https://github.com/user-attachments/assets/474a2d6c-4977-4555-8026-eea213a8bee6)
+  ![image](https://github.com/user-attachments/assets/9cf94045-6612-459f-92f2-45219d1fb520)
 
   ![image](https://github.com/user-attachments/assets/7c819bd4-f3bc-4573-8a34-f819966e077f)
 
@@ -76,9 +76,9 @@ This project is **still in development** and this version is the **beta release*
   
   - #### 🤖 System speaker meets AI
     NeoBleeper is world's first AI-enabled system speaker music player software.
-    Thanks to the AI-enabled music creation feature powered by Google Gemini™ in the NeoBleeper program, you can create music with AI and play it through the system speaker or MIDI output device.
+    NeoBleeper's AI music creation is multi-provider and is no longer dependent on the Google Gemini API. Create music with AI and play it through the system speaker or a MIDI output device.
 
-    ![image](https://github.com/user-attachments/assets/a093f4ca-fb12-49d4-b3a5-19d46ef8ce1b)
+    ![image](https://github.com/user-attachments/assets/10bbc9ac-c0cf-4198-b1c6-ae92f9294217)
 
     ![image](https://github.com/user-attachments/assets/660784f6-9c32-4e61-bc4a-74a3eba5c428)
     
@@ -117,7 +117,7 @@ This project is **still in development** and this version is the **beta release*
 
 ## 🖥️📃 System Requirements
 
-**Windows Version:** Windows 10 (1809 and above) 64-bit/ARM64 (minimum)/Windows 11 (recommended)
+**Windows Version:** Windows 10 (2004 and above) 64-bit/ARM64 (minimum)/Windows 11 (recommended)
 
 **CPU:** Intel® Core i3 or equivalent (64-bit), or ARM64 equivalent (e.g., Qualcomm Snapdragon) (minimum)
 
@@ -139,7 +139,7 @@ You can run NeoBleeper easily without compiling by using the pre-built executabl
    - Visit the [Releases](https://github.com/GeniusPilot2016/NeoBleeper/releases) page on GitHub.
 
 2. **Download the Zip File**
-   - Find the latest release, then download the zip file (for example: `neobleeper-1.0.0-beta-x64.zip` or similar, depending on your system).
+   - Find the latest release, then download the zip file (for example: `neobleeper-1.0.0-rc-x64.zip` or similar, depending on your system).
 
 3. **Extract the Zip File**
    - Right-click the downloaded zip file and choose "Extract All..." (on Windows), or use your preferred zip extractor.

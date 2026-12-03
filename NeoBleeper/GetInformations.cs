@@ -15,6 +15,7 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 using NeoBleeper.Properties;
+using System.Reflection;
 using System.Runtime.InteropServices;
 
 namespace NeoBleeper
@@ -37,30 +38,54 @@ namespace NeoBleeper
         /// such as 'Alpha', 'Beta', 'Release Candidate', or an empty string if no status is specified.</returns>
         public static (string version, string status) GetVersionAndStatus()
         {
-            int MajorVersion = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version.Major;
-            int MinorVersion = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version.Minor;
-            int PatchVersion = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version.Build;
-            int RevisionVersion = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version.Revision;
+            var assembly = System.Reflection.Assembly.GetExecutingAssembly();
+            var assemblyName = assembly.GetName();
+            var assemblyVersion = assemblyName.Version;
 
-            string version = $"{MajorVersion}.{MinorVersion}.{PatchVersion}{(RevisionVersion != 0 ? $" Revision {RevisionVersion}" : string.Empty)}";
+            int majorVersion = assemblyVersion?.Major ?? 0;
+            int minorVersion = assemblyVersion?.Minor ?? 0;
+            int patchVersion = assemblyVersion?.Build ?? 0;
+            int revisionVersion = assemblyVersion?.Revision ?? 0;
 
-            // Extract the status (e.g., "alpha", "beta", "rc") and capitalize the first letter
-            string status = System.Reflection.Assembly.GetExecutingAssembly()
-                .GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
-                .Cast<System.Reflection.AssemblyInformationalVersionAttribute>()
-                .FirstOrDefault()?.InformationalVersion?.Split('-').Skip(1).FirstOrDefault()?.Split('+')[0] ?? string.Empty;
+            string version =
+                $"{majorVersion}.{minorVersion}.{patchVersion}" +
+                (revisionVersion != 0 ? $" Revision {revisionVersion}" : string.Empty);
 
-            if (!string.IsNullOrEmpty(status))
+            string? informationalVersion = assembly
+                .GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>()?
+                .InformationalVersion;
+
+            string status = string.Empty;
+
+            if (!string.IsNullOrWhiteSpace(informationalVersion))
             {
-                // Handle specific statuses like "rc" (release candidate)
-                if (status.StartsWith("rc", StringComparison.OrdinalIgnoreCase) ||
-                    status.Contains("release-candidate", StringComparison.OrdinalIgnoreCase))
+                string releaseSuffix = informationalVersion
+                    .Split('-', 2)
+                    .Skip(1)
+                    .FirstOrDefault()?
+                    .Split('+', 2)[0]
+                    ?? string.Empty;
+
+                if (releaseSuffix.StartsWith("rc.", StringComparison.OrdinalIgnoreCase))
+                {
+                    string rcRevision = releaseSuffix[3..];
+
+                    if (int.TryParse(rcRevision, out _))
+                    {
+                        status = $"Release Candidate {rcRevision}";
+                    }
+                }
+                else if (releaseSuffix.StartsWith("rc", StringComparison.OrdinalIgnoreCase))
                 {
                     status = "Release Candidate";
                 }
-                else
+                else if (releaseSuffix.Contains("release-candidate", StringComparison.OrdinalIgnoreCase))
                 {
-                    status = char.ToUpper(status[0]) + status.Substring(1);
+                    status = "Release Candidate";
+                }
+                else if (!string.IsNullOrEmpty(releaseSuffix))
+                {
+                    status = char.ToUpper(releaseSuffix[0]) + releaseSuffix[1..];
                 }
             }
 

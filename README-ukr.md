@@ -1,4 +1,4 @@
-![neobleeper_banner](https://github.com/user-attachments/assets/b2fb9e46-853c-4d77-9554-9c5abfaf39a6)
+![image](https://github.com/user-attachments/assets/b2fb9e46-853c-4d77-9554-9c5abfaf39a6)
 
 # 🖥️🎶🎹🤖 NeoBleeper: Майже забуте обладнання зустрічається з сучасними технологіями
 
@@ -15,7 +15,7 @@ NeoBleeper — це перше у світі програмне забезпеч
 [![Issues](https://img.shields.io/github/issues-raw/GeniusPilot2016/NeoBleeper?style=flat-square)](https://github.com/GeniusPilot2016/NeoBleeper/issues)
 [![PRs](https://img.shields.io/github/issues-pr/GeniusPilot2016/NeoBleeper?style=flat-square)](https://github.com/GeniusPilot2016/NeoBleeper/pulls)
 [![GitHub forks](https://img.shields.io/github/forks/GeniusPilot2016/NeoBleeper?style=social)](https://github.com/GeniusPilot2016/NeoBleeper/network/members)
-[![Beta](https://img.shields.io/badge/status-beta-orange?style=flat-square)](https://github.com/GeniusPilot2016/NeoBleeper)
+[![Release Candidate](https://img.shields.io/badge/status-release--candidate-orange?style=flat-square)](https://github.com/GeniusPilot2016/NeoBleeper)
 
 ![image](https://github.com/user-attachments/assets/242c542e-63f6-4f6e-a794-db2d4b3c1c58)
 
@@ -25,16 +25,16 @@ NeoBleeper — це перше у світі програмне забезпеч
 
 ## 🚧 Статус
 
-Цей проєкт **все ще перебуває в розробці**, а ця версія є **бета-версією**. Будь ласка, використовуйте програму з урахуванням цього та надайте відгук, щоб допомогти покращити майбутні випуски.
+Проєкт перебуває на етапі **кандидата на випуск** і продовжує вдосконалюватися. Поділіться відгуками, щоб допомогти покращити майбутні випуски.
 
 ## ✨ Функції
 
 - ### 🖥️ Зручний, знайомий, більш ергономічний та більш природний інтерфейс
   NeoBleeper пропонує зручний, знайомий, ергономічний та більш природний інтерфейс, сумісний з дисплеями високої роздільної здатності, та пришвидшує процес адаптації для колишніх користувачів Bleeper Music Maker.
   
-  ![image](https://github.com/user-attachments/assets/54440a2e-ac1b-4a79-acd1-e2bd8278cf80)
+  ![image](https://github.com/user-attachments/assets/5079750c-7bd3-49d1-8efd-b0dbd62fd721)
 
-  ![image](https://github.com/user-attachments/assets/2e42981c-0299-4ee2-9dfa-b644e576ac01)
+  ![image](https://github.com/user-attachments/assets/3f7b83cc-abcf-4faa-b267-8298ae609540)
 
   ![image](https://github.com/user-attachments/assets/3a350027-20f2-4e37-9ccb-ec65a909600c)
 
@@ -78,9 +78,9 @@ NeoBleeper — це перше у світі програмне забезпеч
 
   - #### 🤖 Системний динамік зустрічає штучний інтелект
     NeoBleeper — це перше у світі програмне забезпечення для музичного плеєра з підтримкою штучного інтелекту для системних динаміків.
-    Завдяки функції створення музики на основі штучного інтелекту, що працює на базі Google Gemini™ у програмі NeoBleeper, ви можете створювати музику за допомогою штучного інтелекту та відтворювати її через системний динамік або пристрій виводу MIDI.
+    Функція створення музики за допомогою ШІ в NeoBleeper підтримує кількох постачальників і більше не залежить від API Google Gemini. Ви можете створювати музику за допомогою ШІ та відтворювати її через системний динамік або MIDI-пристрій виводу.
 
-    ![image](https://github.com/user-attachments/assets/4cd64b85-9aab-49ac-9e04-0685fce05974)
+    ![image](https://github.com/user-attachments/assets/a8d2c63e-258b-46a0-ba29-97206cccd06d)
 
     ![image](https://github.com/user-attachments/assets/8e79c79b-0f1a-424d-8461-b941540e924e)
   
@@ -118,7 +118,7 @@ NeoBleeper — це перше у світі програмне забезпеч
 
 ## 🖥️📃 Системні вимоги
 
-**Версія Windows:** Windows 10 (1809 і вище) 64-розрядна/ARM64 (мінімум)/Windows 11 (рекомендовано)
+**Версія Windows:** Windows 10 (2004 і вище) 64-розрядна/ARM64 (мінімум)/Windows 11 (рекомендовано)
 
 **Процесор:** Intel® Core i3 або еквівалент (64-розрядний), або еквівалент ARM64 (наприклад, Qualcomm Snapdragon) (мінімум)
 
@@ -140,7 +140,7 @@ NeoBleeper — це перше у світі програмне забезпеч
 - Відвідайте сторінку [Випуски](https://github.com/GeniusPilot2016/NeoBleeper/releases) на GitHub.
 
 2. **Завантажте ZIP-файл**
-- Знайдіть останній випуск, а потім завантажте ZIP-файл (наприклад: `neobleeper-1.0.0-beta-x64.zip` або подібний, залежно від вашої системи).
+- Знайдіть останній випуск, а потім завантажте ZIP-файл (наприклад: `neobleeper-1.0.0-rc-x64.zip` або подібний, залежно від вашої системи).
 
 3. **Розпакуйте ZIP-файл**
 - Клацніть правою кнопкою миші завантажений zip-файл і виберіть "Розпакувати все..." (у Windows) або скористайтеся бажаним розпакувальником zip-архівів.
