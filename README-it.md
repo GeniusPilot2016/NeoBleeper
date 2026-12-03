@@ -15,7 +15,7 @@ NeoBleeper è il primo software al mondo per la creazione di brani musicali basa
 [![Issues](https://img.shields.io/github/issues-raw/GeniusPilot2016/NeoBleeper?style=flat-square)](https://github.com/GeniusPilot2016/NeoBleeper/issues)
 [![PRs](https://img.shields.io/github/issues-pr/GeniusPilot2016/NeoBleeper?style=flat-square)](https://github.com/GeniusPilot2016/NeoBleeper/pulls)
 [![GitHub forks](https://img.shields.io/github/forks/GeniusPilot2016/NeoBleeper?style=social)](https://github.com/GeniusPilot2016/NeoBleeper/network/members)
-[![Beta](https://img.shields.io/badge/status-beta-orange?style=flat-square)](https://github.com/GeniusPilot2016/NeoBleeper)
+[![Release Candidate](https://img.shields.io/badge/status-release--candidate-orange?style=flat-square)](https://github.com/GeniusPilot2016/NeoBleeper)
 
 ![image](https://github.com/user-attachments/assets/23a2692a-bd55-45f6-86e5-bc95babbb651)
 
@@ -25,16 +25,16 @@ NeoBleeper è il primo software al mondo per la creazione di brani musicali basa
 
 ## 🚧 Stato
 
-Questo progetto è **ancora in fase di sviluppo** e questa versione è la **versione beta**. Si prega di utilizzare il programma tenendo presente questo aspetto e di fornire feedback per contribuire a migliorare le versioni future.
+Questo progetto è nella fase di **release candidate** e continua a essere perfezionato. Condividi il tuo feedback per contribuire a migliorare le versioni future.
 
 ## ✨ Caratteristiche
 
 - ### 🖥️ Interfaccia intuitiva, familiare, più ergonomica e naturale
 NeoBleeper offre un'interfaccia intuitiva, familiare, ergonomica e più naturale, compatibile con display ad alta risoluzione, e velocizza il processo di adattamento per gli ex utenti di Bleeper Music Maker.
 
-  ![image](https://github.com/user-attachments/assets/bbb54084-744d-46d9-b117-b279b73961eb)
+  ![image](https://github.com/user-attachments/assets/fb9e0311-3511-4700-b0b3-f08fb8320955)
 
-  ![image](https://github.com/user-attachments/assets/c756324d-3104-4e34-8803-4d62d3b0b4b2)
+  ![image](https://github.com/user-attachments/assets/90506fb6-cada-43eb-ac3c-704f9566e0dc)
 
   ![image](https://github.com/user-attachments/assets/71f1579a-212d-405b-aa2b-5fa26f1d3a03)
 
@@ -78,9 +78,9 @@ Con le sue nuove funzionalità, NeoBleeper è più di un semplice remake di Blee
   
   - #### 🤖 L'altoparlante di sistema incontra l'intelligenza artificiale
     NeoBleeper è il primo software al mondo per la riproduzione musicale di altoparlanti di sistema dotati di intelligenza artificiale.
-    Grazie alla funzionalità di creazione musicale basata sull'intelligenza artificiale, supportata da Google Gemini™ nel programma NeoBleeper, puoi creare musica con l'intelligenza artificiale e riprodurla tramite l'altoparlante di sistema o un dispositivo di uscita MIDI.
+    La creazione musicale con IA di NeoBleeper supporta più provider e non dipende più dall'API Google Gemini. Puoi creare musica con l'IA e riprodurla tramite l'altoparlante di sistema o un dispositivo di uscita MIDI.
 
-    ![image](https://github.com/user-attachments/assets/1b53a5b7-cd23-40e0-8113-1a63867b7d54)
+    ![image](https://github.com/user-attachments/assets/d2137ccd-2146-49f9-9fee-bef77f406600)
 
     ![image](https://github.com/user-attachments/assets/74ce590f-037b-4c26-acb5-c85adaa1087a)
     
@@ -119,7 +119,7 @@ Con le sue nuove funzionalità, NeoBleeper è più di un semplice remake di Blee
 
 ## 🖥️📃 Requisiti di sistema
 
-**Versione Windows:** Windows 10 (1809 e versioni successive) a 64 bit/ARM64 (minimo)/Windows 11 (consigliato)
+**Versione Windows:** Windows 10 (2004 e versioni successive) a 64 bit/ARM64 (minimo)/Windows 11 (consigliato)
 
 **CPU:** Intel® Core i3 o equivalente (64 bit) o ​​equivalente ARM64 (ad esempio, Qualcomm Snapdragon) (minimo)
 
@@ -140,7 +140,7 @@ Con le sue nuove funzionalità, NeoBleeper è più di un semplice remake di Blee
 - Visita la pagina [Releases](https://github.com/GeniusPilot2016/NeoBleeper/releases) su GitHub.
 
 2. **Scarica il file zip**
-- Trova l'ultima release, quindi scarica il file zip (ad esempio: `neobleeper-1.0.0-beta-x64.zip` o simile, a seconda del sistema).
+- Trova l'ultima release, quindi scarica il file zip (ad esempio: `neobleeper-1.0.0-rc-x64.zip` o simile, a seconda del sistema).
 
 3. **Estrarre il file zip**
 - Fai clic con il pulsante destro del mouse sul file zip scaricato e scegli "Estrai tutto..." (su Windows), oppure utilizza il tuo estrattore zip preferito.

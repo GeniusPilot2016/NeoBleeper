@@ -15,7 +15,7 @@ NeoBleeper ist die weltweit erste KI-gestützte Software zur Musikproduktion, di
 [![Issues](https://img.shields.io/github/issues-raw/GeniusPilot2016/NeoBleeper?style=flat-square)](https://github.com/GeniusPilot2016/NeoBleeper/issues)
 [![PRs](https://img.shields.io/github/issues-pr/GeniusPilot2016/NeoBleeper?style=flat-square)](https://github.com/GeniusPilot2016/NeoBleeper/pulls)
 [![GitHub forks](https://img.shields.io/github/forks/GeniusPilot2016/NeoBleeper?style=social)](https://github.com/GeniusPilot2016/NeoBleeper/network/members)
-[![Beta](https://img.shields.io/badge/status-beta-orange?style=flat-square)](https://github.com/GeniusPilot2016/NeoBleeper)
+[![Release Candidate](https://img.shields.io/badge/status-release--candidate-orange?style=flat-square)](https://github.com/GeniusPilot2016/NeoBleeper)
 
 ![image](https://github.com/user-attachments/assets/5831942b-be33-4b7d-8dce-4aca21dc7b33)
 
@@ -25,7 +25,7 @@ NeoBleeper ist die weltweit erste KI-gestützte Software zur Musikproduktion, di
 
 ## 🚧 Status
 
-Dieses Projekt befindet sich **noch in der Entwicklung** und diese Version ist die **Betaversion**. Bitte berücksichtigen Sie dies bei der Nutzung des Programms und geben Sie Feedback, um zukünftige Versionen zu verbessern.
+Dieses Projekt befindet sich in der **Release-Candidate-Phase** und wird weiterhin verfeinert. Bitte teilen Sie uns Ihr Feedback mit, damit wir zukünftige Versionen verbessern können.
 
 ## ✨ Funktionen
 
@@ -33,9 +33,9 @@ Dieses Projekt befindet sich **noch in der Entwicklung** und diese Version ist d
   
 NeoBleeper bietet eine benutzerfreundliche, vertraute, ergonomischere und natürlichere Oberfläche, die mit hochauflösenden Displays kompatibel ist und die Eingewöhnung für ehemalige Bleeper Music Maker-Nutzer beschleunigt.
 
-  ![image](https://github.com/user-attachments/assets/2af7bdd7-1611-4df8-b0a6-fb23d8ea69e2)
+  ![image](https://github.com/user-attachments/assets/166daaac-5839-409b-8ef6-92c020543f44)
 
-  ![image](https://github.com/user-attachments/assets/65142fea-3c59-4625-9ad2-7c371589b3e8)
+  ![image](https://github.com/user-attachments/assets/f2f1e63e-f225-4d8b-8fb4-4f739f8ed186)
 
   ![image](https://github.com/user-attachments/assets/1d5e558e-0abf-437d-9143-16e4e626dc51)
 
@@ -85,9 +85,9 @@ Mit seinen neuen Funktionen ist NeoBleeper mehr als nur ein Remake des Bleeper M
   - #### 🤖 Systemlautsprecher trifft KI
     
     NeoBleeper ist die weltweit erste KI-fähige Musikplayer-Software für Systemlautsprecher.
-    Dank der KI-gestützten Musikerstellungsfunktion von Google Gemini™ im NeoBleeper-Programm können Sie Musik mit KI erstellen und über den Systemlautsprecher oder ein MIDI-Ausgabegerät abspielen.
+    Die KI-Musikerstellung in NeoBleeper unterstützt mehrere Anbieter und ist nicht mehr von der Google-Gemini-API abhängig. Sie können Musik mit KI erstellen und über den Systemlautsprecher oder ein MIDI-Ausgabegerät abspielen.
 
-    ![image](https://github.com/user-attachments/assets/908fdddc-250a-47e2-b093-385dd0a65c2f)
+    ![image](https://github.com/user-attachments/assets/80345f3a-32ca-4d2e-94b4-c07234792d5e)
 
     ![image](https://github.com/user-attachments/assets/d84ef475-3da5-4aa0-a146-5a97639ccc46)
 
@@ -129,7 +129,7 @@ Mit seinen neuen Funktionen ist NeoBleeper mehr als nur ein Remake des Bleeper M
 
 ## 🖥️📃 Systemanforderungen
 
-**Windows-Version:** Windows 10 (ab Version 1809) 64-Bit/ARM64 (mindestens)/Windows 11 (empfohlen)
+**Windows-Version:** Windows 10 (ab Version 2004) 64-Bit/ARM64 (mindestens)/Windows 11 (empfohlen)
 
 **CPU:** Intel® Core i3 oder gleichwertig (64-Bit) oder ARM64-Äquivalent (z. B. Qualcomm Snapdragon) (mindestens)
 
@@ -153,7 +153,7 @@ Sie können NeoBleeper ganz einfach ohne Kompilierung ausführen, indem Sie die 
 
 2. **ZIP-Datei herunterladen**
 
-- Suchen Sie die neueste Version und laden Sie die ZIP-Datei herunter (z. B. `neobleeper-1.0.0-beta-x64.zip` oder ähnlich, je nach System).
+- Suchen Sie die neueste Version und laden Sie die ZIP-Datei herunter (z. B. `neobleeper-1.0.0-rc-x64.zip` oder ähnlich, je nach System).
 
 3. **ZIP-Datei entpacken**
 
