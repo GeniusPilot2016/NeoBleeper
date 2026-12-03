@@ -93,6 +93,7 @@ namespace NeoBleeper
                 {
                     // "All" is an aggregate catalog: one provider outage must not hide
                     // models from the other configured providers.
+                    Logger.Log($"Provider model catalog '{provider}' failed: {ex.Message}", Logger.LogTypes.Warning);
                 }
             }
 
@@ -617,7 +618,7 @@ namespace NeoBleeper
 
             if (!response.IsSuccessStatusCode)
             {
-                string error = await response.Content.ReadAsStringAsync(token)
+                string error = await ReadResponseBodyAsync(response.Content, 1024 * 1024, token)
                     .ConfigureAwait(false);
                 throw CreateApiRequestException(provider, (int)response.StatusCode, error);
             }
@@ -760,7 +761,7 @@ namespace NeoBleeper
                     {
                         // .NET 6: WaitAsync provides cancellable awaiting of ReadLineAsync.
                         // Disposing the response stream below closes an outstanding read.
-                        line = await reader.ReadLineAsync().WaitAsync(idle.Token)
+                        line = await ReadLineLimitedAsync(reader, 256 * 1024, idle.Token)
                             .ConfigureAwait(false);
                     }
                     catch (OperationCanceledException) when (!token.IsCancellationRequested)
@@ -789,7 +790,10 @@ namespace NeoBleeper
                 if (line.StartsWith("data:", StringComparison.Ordinal))
                 {
                     if (eventData.Length > 0) eventData.Append('\n');
-                    eventData.Append(line.Substring(5).TrimStart());
+                    string dataFragment = line.Substring(5).TrimStart();
+                    if (eventData.Length + dataFragment.Length > 1024 * 1024)
+                        throw new InvalidOperationException("An SSE event exceeded the maximum supported size.");
+                    eventData.Append(dataFragment);
                 }
                 else if (line.StartsWith("event:", StringComparison.Ordinal))
                 {
@@ -813,13 +817,14 @@ namespace NeoBleeper
         {
             if (provider == "Google")
                 request.Headers.Add("x-goog-api-key", key);
+            else if (provider == "Anthropic")
+            {
+                request.Headers.Add("x-api-key", key);
+                request.Headers.Add("anthropic-version", AnthropicApiVersion);
+            }
             else
             {
-                // Claude API version 2026-10-21 accepts bearer API keys; follow the
-                // current API convention while keeping Google's separate key header.
                 request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key);
-                if (provider == "Anthropic")
-                    request.Headers.Add("anthropic-version", AnthropicApiVersion);
             }
         }
 
@@ -1389,6 +1394,61 @@ namespace NeoBleeper
             return key;
         }
 
+        private static async Task<string> ReadResponseBodyAsync(
+            HttpContent content, int maximumCharacters, CancellationToken cancellationToken)
+        {
+            await using Stream stream = await content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+            using var reader = new StreamReader(stream, Encoding.UTF8, true);
+            var output = new StringBuilder(Math.Min(maximumCharacters, 64 * 1024));
+            char[] buffer = new char[4096];
+
+            while (true)
+            {
+                int read = await reader.ReadAsync(buffer.AsMemory(), cancellationToken).ConfigureAwait(false);
+                if (read == 0)
+                    return output.ToString();
+
+                if (output.Length + read > maximumCharacters)
+                    throw new InvalidOperationException("The HTTP response exceeded the maximum supported size.");
+
+                output.Append(buffer, 0, read);
+            }
+        }
+
+        private static async Task<string?> ReadLineLimitedAsync(
+            StreamReader reader, int maximumCharacters, CancellationToken cancellationToken)
+        {
+            var line = new StringBuilder();
+            char[] buffer = new char[1];
+
+            while (true)
+            {
+                int read = await reader.ReadAsync(buffer.AsMemory(), cancellationToken).ConfigureAwait(false);
+                if (read == 0)
+                    return line.Length == 0 ? null : line.ToString();
+
+                char value = buffer[0];
+                if (value == '\n')
+                    return line.ToString();
+
+                if (value == '\r')
+                {
+                    if (reader.Peek() == '\n')
+                    {
+                        await reader.ReadAsync(buffer.AsMemory(), cancellationToken).ConfigureAwait(false);
+                    }
+                    return line.ToString();
+                }
+                else
+                {
+                    line.Append(value);
+                }
+
+                if (line.Length > maximumCharacters)
+                    throw new InvalidOperationException("An SSE line exceeded the maximum supported size.");
+            }
+        }
+
         private static async Task<JsonDocument> SendJsonAsync(
             HttpMethod method, string url, string provider, string key,
             object payload, CancellationToken cancellationToken)
@@ -1404,9 +1464,8 @@ namespace NeoBleeper
                 request, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
                 .ConfigureAwait(false);
 
-            string body = await response.Content.ReadAsStringAsync(cancellationToken)
+            string body = await ReadResponseBodyAsync(response.Content, 4 * 1024 * 1024, cancellationToken)
                 .ConfigureAwait(false);
-
             if (!response.IsSuccessStatusCode)
             {
                 throw CreateApiRequestException(provider, (int)response.StatusCode, body);

@@ -17,10 +17,48 @@
 using NeoBleeper;
 using System.Diagnostics;
 using System.Security.Cryptography;
+using System.Runtime.InteropServices;
 using System.Text;
 
 public class EncryptionHelper
 {
+    private static readonly byte[] ApplicationEntropy =
+        Encoding.UTF8.GetBytes("NeoBleeper-DPAPI-Application-Entropy-v1");
+
+    private static byte[] UnprotectWithMigration(byte[] encryptedBytes)
+    {
+        byte[] envelopePrefix = Encoding.ASCII.GetBytes("NBDP1:");
+        const int EntropyLength = 32;
+
+        if (encryptedBytes.Length > envelopePrefix.Length + EntropyLength &&
+            encryptedBytes.AsSpan(0, envelopePrefix.Length).SequenceEqual(envelopePrefix))
+        {
+            byte[] randomEntropy = encryptedBytes
+                .AsSpan(envelopePrefix.Length, EntropyLength).ToArray();
+            byte[] payload = encryptedBytes
+                .AsSpan(envelopePrefix.Length + EntropyLength).ToArray();
+            try
+            {
+                return ProtectedData.Unprotect(payload, randomEntropy, DataProtectionScope.CurrentUser);
+            }
+            finally
+            {
+                CryptographicOperations.ZeroMemory(randomEntropy);
+                CryptographicOperations.ZeroMemory(payload);
+            }
+        }
+
+        try
+        {
+            return ProtectedData.Unprotect(encryptedBytes, ApplicationEntropy, DataProtectionScope.CurrentUser);
+        }
+        catch (CryptographicException)
+        {
+            // Preserve compatibility with values encrypted before application entropy was introduced.
+            return ProtectedData.Unprotect(encryptedBytes, null, DataProtectionScope.CurrentUser);
+        }
+    }
+
     /// <summary>
     /// Encrypts the specified plain text using the current user's data protection scope and returns the result as a
     /// Base64-encoded string.
@@ -32,6 +70,11 @@ public class EncryptionHelper
     /// <returns>A Base64-encoded string representing the encrypted form of the input plain text.</returns>
     public string GenerateEncryptedStringBase64(string plainText)
     {
+        if (plainText == null)
+            throw new ArgumentNullException(nameof(plainText));
+        if (plainText.Length > 64 * 1024)
+            throw new ArgumentException("Plaintext exceeds the maximum supported secret size.", nameof(plainText));
+
         byte[] bytes = null;
         byte[] encryptedString = null;
         string outputBase64 = null;
@@ -40,9 +83,24 @@ public class EncryptionHelper
             // Convert the plain text string to a byte array using Unicode encoding
             bytes = UnicodeEncoding.Unicode.GetBytes(plainText);
             // Encrypt the byte array using DPAPI with the current user scope
-            encryptedString = ProtectedData.Protect(bytes, DataProtectionScope.CurrentUser);
-            // Convert the encrypted byte array to a Base64 string for easier storage and transmission
-            outputBase64 = Convert.ToBase64String(encryptedString);
+            byte[] randomEntropy = RandomNumberGenerator.GetBytes(32);
+            try
+            {
+                encryptedString = ProtectedData.Protect(bytes, randomEntropy, DataProtectionScope.CurrentUser);
+                byte[] envelopePrefix = Encoding.ASCII.GetBytes("NBDP1:");
+                byte[] envelope = new byte[envelopePrefix.Length + randomEntropy.Length + encryptedString.Length];
+                envelopePrefix.CopyTo(envelope, 0);
+                randomEntropy.CopyTo(envelope, envelopePrefix.Length);
+                encryptedString.CopyTo(envelope, envelopePrefix.Length + randomEntropy.Length);
+
+                // Convert the randomized-entropy envelope to Base64 for storage.
+                outputBase64 = Convert.ToBase64String(envelope);
+                CryptographicOperations.ZeroMemory(envelope);
+            }
+            finally
+            {
+                CryptographicOperations.ZeroMemory(randomEntropy);
+            }
             return outputBase64;
         }
         finally
@@ -69,8 +127,12 @@ public class EncryptionHelper
         {
             // Convert the Base64-encoded string back to a byte array
             encryptedBytes = Convert.FromBase64String(plainText);
+            if (encryptedBytes.Length > 256 * 1024)
+                throw new InvalidOperationException("Encrypted secret exceeds the maximum supported size.");
             // Decrypt the byte array using DPAPI with the current user scope
-            decryptedBytes = ProtectedData.Unprotect(encryptedBytes, DataProtectionScope.CurrentUser);
+            decryptedBytes = UnprotectWithMigration(encryptedBytes);
+            if (decryptedBytes.Length > 64 * 1024 || decryptedBytes.Length % 2 != 0)
+                throw new InvalidOperationException("Decrypted secret has an invalid payload size.");
             // Validate the Unicode payload without allocating a plaintext string.
             _ = UnicodeEncoding.Unicode.GetCharCount(decryptedBytes);
             return true;
@@ -114,12 +176,24 @@ public class EncryptionHelper
         {
             // Convert Base64 string to byte array
             protectedBytes = Convert.FromBase64String(encryptedDataBase64);
+            if (protectedBytes.Length > 256 * 1024)
+                throw new InvalidOperationException("Encrypted secret exceeds the maximum supported size.");
 
             // Decrypt the byte array using DPAPI
-            plainBytes = ProtectedData.Unprotect(protectedBytes, null, DataProtectionScope.CurrentUser);
+            plainBytes = UnprotectWithMigration(protectedBytes);
+            if (plainBytes.Length > 64 * 1024 || plainBytes.Length % 2 != 0)
+                throw new InvalidOperationException("Decrypted secret has an invalid payload size.");
 
-            // Convert the decrypted byte array back to a string
-            return UnicodeEncoding.Unicode.GetString(plainBytes);
+            char[] plainChars = new char[UnicodeEncoding.Unicode.GetCharCount(plainBytes)];
+            try
+            {
+                UnicodeEncoding.Unicode.GetChars(plainBytes, 0, plainBytes.Length, plainChars, 0);
+                return new string(plainChars);
+            }
+            finally
+            {
+                CryptographicOperations.ZeroMemory(MemoryMarshal.AsBytes(plainChars.AsSpan()));
+            }
         }
         catch (Exception ex)
         {

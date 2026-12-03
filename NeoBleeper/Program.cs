@@ -52,7 +52,7 @@ namespace NeoBleeper
                 }
                 // Initialize application configuration
                 ApplicationConfiguration.Initialize();
-                Thread.CurrentThread.Priority = ThreadPriority.Highest;
+                Thread.CurrentThread.Priority = ThreadPriority.Normal;
                 // Load settings first so ConfigureApplication can apply the correct language/theme
                 LoadSettingsIfNeeded(); // Load settings if needed (upgrade from previous versions)
                 ConfigureApplication();
@@ -70,7 +70,6 @@ namespace NeoBleeper
                 }
                 SynchronizeSettings();
                 bool shouldRun = false;
-                Thread.CurrentThread.Priority = ThreadPriority.Lowest;
                 Logger.Log("NeoBleeper is starting up.", LogTypes.Info);
                 SetStatusForClassicBleeperModeAndLanguage();
                 // Initialize audio after application configuration
@@ -91,23 +90,19 @@ namespace NeoBleeper
                     EncryptionHelper encryptionHelper2 = new EncryptionHelper();
                     bool changed = false;
                     bool valid = true;
-                    void ValidateKey(string encryptedKey, Action clearKey)
+                    void ValidateKey(string encryptedKey)
                     {
-                        if (string.IsNullOrEmpty(encryptedKey) || encryptionHelper2.TryDecryptStringBase64(encryptedKey))
-                            return;
-                        clearKey();
-                        changed = true;
-                        valid = false;
+                        if (!string.IsNullOrEmpty(encryptedKey) && !encryptionHelper2.TryDecryptStringBase64(encryptedKey))
+                            valid = false;
                     }
 
-                    ValidateKey(Settings1.Default.EncryptedGeminiAPIKeyBase64,
-                        () => Settings1.Default.EncryptedGeminiAPIKeyBase64 = string.Empty);
-                    ValidateKey(Settings1.Default.EncryptedOpenAIAPIKeyBase64,
-                        () => Settings1.Default.EncryptedOpenAIAPIKeyBase64 = string.Empty);
-                    ValidateKey(Settings1.Default.EncryptedAnthropicAPIKeyBase64,
-                        () => Settings1.Default.EncryptedAnthropicAPIKeyBase64 = string.Empty);
-                    ValidateKey(Settings1.Default.EncryptedOpenRouterAPIKeyBase64,
-                        () => Settings1.Default.EncryptedOpenRouterAPIKeyBase64 = string.Empty);
+                    ValidateKey(Settings1.Default.EncryptedGeminiAPIKeyBase64);
+                    ValidateKey(Settings1.Default.EncryptedOpenAIAPIKeyBase64);
+                    ValidateKey(Settings1.Default.EncryptedAnthropicAPIKeyBase64);
+                    ValidateKey(Settings1.Default.EncryptedOpenRouterAPIKeyBase64);
+                    // Do not delete encrypted settings after a transient or DPAPI-dependent failure.
+                    // They may become valid again on the original Windows account or machine.
+                    changed = false;
 
                     if (!string.IsNullOrEmpty(Settings1.Default.EncryptedGeminiAPIKeyBase64) && !Settings1.Default.googleGeminiTermsOfServiceAccepted)
                     {

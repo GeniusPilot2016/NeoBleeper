@@ -240,18 +240,25 @@ namespace NeoBleeper
                 var projectFile = DeserializeXMLFromString(stringReader);
                 if (projectFile != null)
                 {
-                    bpm = Convert.ToInt32(projectFile.Settings.RandomSettings.BPM);
-                    noteSilenceRatio = Convert.ToInt32(projectFile.Settings.RandomSettings.NoteSilenceRatio);
-                    alternateLength = Convert.ToInt32(projectFile.Settings.RandomSettings.AlternateTime);
-                    nonStopping = Convert.ToInt32(projectFile.Settings.RandomSettings.NoteSilenceRatio) == 100;
-                    if (string.IsNullOrEmpty(projectFile.Settings.RandomSettings.NoteSilenceRatio))
-                        noteSilenceRatio = 50;
-                    if (string.IsNullOrEmpty(projectFile.Settings.RandomSettings.AlternateTime))
-                        alternateLength = 30;
+                    static int SafeSetting(string value, int defaultValue, int minimum, int maximum)
+                    {
+                        return int.TryParse(value, System.Globalization.NumberStyles.Integer,
+                            System.Globalization.CultureInfo.InvariantCulture, out int parsed)
+                            ? Math.Clamp(parsed, minimum, maximum)
+                            : defaultValue;
+                    }
+
+                    var randomSettings = projectFile.Settings?.RandomSettings;
+                    bpm = SafeSetting(randomSettings?.BPM, 140, 1, 600);
+                    noteSilenceRatio = SafeSetting(randomSettings?.NoteSilenceRatio, 50, 0, 100);
+                    alternateLength = SafeSetting(randomSettings?.AlternateTime, 30, 1, 60_000);
+                    nonStopping = noteSilenceRatio == 100;
 
                     notes.Clear();
                     if (projectFile.LineList?.Lines != null)
                     {
+                        if (projectFile.LineList.Lines.Length > 100_000)
+                            throw new InvalidDataException("Project file contains too many rows.");
                         foreach (var line in projectFile.LineList.Lines)
                         {
                             notes.Add(new NoteInfo(
@@ -342,8 +349,24 @@ namespace NeoBleeper
         /// NeoBleeper project file.</returns>
         private NBPMLFile.NeoBleeperProjectFile? DeserializeXMLFromString(StringReader stringReader)
         {
-            System.Xml.Serialization.XmlSerializer serializer = new System.Xml.Serialization.XmlSerializer(typeof(NBPMLFile.NeoBleeperProjectFile));
-            return serializer.Deserialize(stringReader) as NBPMLFile.NeoBleeperProjectFile;
+            try
+            {
+                var settings = new System.Xml.XmlReaderSettings
+                {
+                    DtdProcessing = System.Xml.DtdProcessing.Prohibit,
+                    XmlResolver = null,
+                    MaxCharactersInDocument = 32 * 1024 * 1024,
+                    MaxCharactersFromEntities = 0
+                };
+                using var reader = System.Xml.XmlReader.Create(stringReader, settings);
+                var serializer = new System.Xml.Serialization.XmlSerializer(typeof(NBPMLFile.NeoBleeperProjectFile));
+                return serializer.Deserialize(reader) as NBPMLFile.NeoBleeperProjectFile;
+            }
+            catch (Exception ex)
+            {
+                Logger.Log($"Hardened XML deserialization failed: {ex.Message}", Logger.LogTypes.Error);
+                return null;
+            }
         }
         private void comboBox1_SelectedIndexChanged(object sender, EventArgs e)
         {

@@ -100,13 +100,57 @@ namespace NeoBleeper
         }
         private bool isClosing = false;
         private const long MaximumProjectFileSizeBytes = 32 * 1024 * 1024;
+        private const int MaximumProjectRows = 100_000;
+
+        private const int MinimumOctave = 2;
+        private const int MaximumOctave = 9;
+
+        private static bool TryReadProjectTextFile(string filePath, out string content)
+        {
+            content = string.Empty;
+            if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath))
+                return false;
+
+            try
+            {
+                using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                if (stream.Length < 0 || stream.Length > MaximumProjectFileSizeBytes)
+                    return false;
+
+                using var reader = new StreamReader(stream, Encoding.UTF8, true);
+                content = reader.ReadToEnd();
+                return content.Length <= MaximumProjectFileSizeBytes;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static int ClampProjectOctave(int value)
+        {
+            return Math.Clamp(value, MinimumOctave, MaximumOctave);
+        }
+
+        private static int ClampMidiNumber(int value)
+        {
+            return Math.Clamp(value, 0, 127);
+        }
 
         private static bool IsProjectFileSizeAllowed(string filePath)
         {
             if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath))
                 return false;
 
-            return new FileInfo(filePath).Length <= MaximumProjectFileSizeBytes;
+            try
+            {
+                using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                return stream.Length <= MaximumProjectFileSizeBytes;
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         string currentFilePath;
@@ -1075,18 +1119,23 @@ namespace NeoBleeper
                 string afterFirstUnderscore = firstUnderscore >= 0 ? input.Substring(firstUnderscore + 1) : string.Empty;
                 string labelName = string.Empty;
                 string noteName = string.Empty;
-                int extractedOctave = int.Parse(Regex.Match(afterFirstUnderscore, @"\d+").Value);
+                Match octaveMatch = Regex.Match(afterFirstUnderscore, @"\d+");
+                if (!octaveMatch.Success || !int.TryParse(octaveMatch.Value,
+                        System.Globalization.NumberStyles.None,
+                        System.Globalization.CultureInfo.InvariantCulture, out int extractedOctave))
+                    return;
+                extractedOctave = Math.Clamp(extractedOctave, MinimumOctave, MaximumOctave);
                 int currentOctave = Variables.octave;
                 switch (extractedOctave)
                 {
                     case 3:
-                        currentOctave = Variables.octave - 1;
+                        currentOctave = Math.Clamp(Variables.octave - 1, MinimumOctave, MaximumOctave);
                         break;
                     case 4:
                         currentOctave = Variables.octave;
                         break;
                     case 5:
-                        currentOctave = Variables.octave + 1;
+                        currentOctave = Math.Clamp(Variables.octave + 1, MinimumOctave, MaximumOctave);
                         break;
                 }
                 if (!keyName.Contains("s")) // If the key is not a sharp note
@@ -1178,7 +1227,11 @@ namespace NeoBleeper
             var m = Regex.Match(noteName.ToUpperInvariant(), @"^([A-G])(#?)(\d+)$");
             if (!m.Success) return -1;
             string noteKey = m.Groups[1].Value + (m.Groups[2].Value == "#" ? "#" : "");
-            int octaveValue = int.Parse(m.Groups[3].Value);
+            if (!int.TryParse(m.Groups[3].Value, System.Globalization.NumberStyles.None,
+                    System.Globalization.CultureInfo.InvariantCulture, out int octaveValue))
+                return -1;
+            if (octaveValue < MinimumOctave || octaveValue > MaximumOctave)
+                return -1;
             var baseMidiNumbers = new Dictionary<string, int>
             {
                 {"C",0},{"C#",1},{"D",2},{"D#",3},{"E",4},{"F",5},{"F#",6},{"G",7},{"G#",8},{"A",9},{"A#",10},{"B",11}
@@ -1196,8 +1249,20 @@ namespace NeoBleeper
         /// <returns>The MIDI note number after applying the octave adjustment.</returns>
         private int CalculateMIDINumber(int rawNumber)
         {
-            int multiplier = Variables.octave - 4;
-            return rawNumber + (multiplier * 12);
+            if (rawNumber < 0)
+                return -1;
+
+            int multiplier = ClampProjectOctave(Variables.octave) - 4;
+            return ClampMidiNumber(rawNumber + (multiplier * 12));
+        }
+
+        private void EnsureSafeProjectSettings()
+        {
+            Variables.octave = ClampProjectOctave(Variables.octave);
+            Variables.bpm = Math.Clamp(Variables.bpm, 1, 600);
+            Variables.timeSignature = Math.Clamp(Variables.timeSignature, 1, 16);
+            Variables.alternatingNoteLength = Math.Clamp(Variables.alternatingNoteLength, 1, 60_000);
+            Variables.noteSilenceRatio = Math.Clamp(Variables.noteSilenceRatio, 0.0, 1.0);
         }
 
         /// <summary>
@@ -1212,9 +1277,10 @@ namespace NeoBleeper
         /// <param name="playNote3">true to play the third note in the line; otherwise, false.</param>
         /// <param name="playNote4">true to play the fourth note in the line; otherwise, false.</param>
         /// <param name="length">The duration, in milliseconds, for which each note should be played.</param>
-        private async void PlayMidiNotesFromLineAsync(int index, bool playNote1, bool playNote2, bool playNote3, bool playNote4, int length)
+        private void PlayMidiNotesFromLineAsync(int index, bool playNote1, bool playNote2, bool playNote3, bool playNote4, int length)
         {
             if (index < 0 || index >= listViewNotes.Items.Count) return;
+            length = Math.Clamp(length, 1, 60_000);
             String note1 = listViewNotes.Items[index].SubItems[1].Text;
             String note2 = listViewNotes.Items[index].SubItems[2].Text;
             String note3 = listViewNotes.Items[index].SubItems[3].Text;
@@ -1322,7 +1388,7 @@ namespace NeoBleeper
                     }
                     else
                     {
-                        Variables.octave = SafeInt(rs.KeyboardOctave, 4);
+                        Variables.octave = ClampProjectOctave(SafeInt(rs.KeyboardOctave, 4));
                     }
 
                     // BPM
@@ -1398,6 +1464,7 @@ namespace NeoBleeper
                         Logger.Log("Note length not found, defaulting to 1/8", Logger.LogTypes.Info);
                     }
 
+                    EnsureSafeProjectSettings();
                     UpdateNoteLabels();
                     if (Variables.octave == 9)
                     {
@@ -1408,6 +1475,8 @@ namespace NeoBleeper
 
                     if (projectFile.LineList?.Lines != null)
                     {
+                        if (projectFile.LineList.Lines.Length > MaximumProjectRows)
+                            throw new InvalidDataException("Project file contains too many rows.");
                         foreach (var line in projectFile.LineList.Lines)
                         {
                             ListViewItem item = new ListViewItem(ConvertNoteLengthIntoLocalized(line.Length));
@@ -1536,7 +1605,8 @@ namespace NeoBleeper
             string fileContent;
             try
             {
-                fileContent = File.ReadAllText(filename);
+                if (!TryReadProjectTextFile(filename, out fileContent))
+                    throw new InvalidDataException("Project file could not be read safely.");
             }
             catch (Exception ex)
             {
@@ -1571,7 +1641,9 @@ namespace NeoBleeper
                             isFileValid = true;
                             saveToolStripMenuItem.Enabled = true;
                             saveAsToolStripMenuItem.Enabled = false;
-                            string[] lines = File.ReadAllLines(filename);
+                            string[] lines = cleanedContent.Split(new[] { "\r\n", "\r", "\n" }, StringSplitOptions.None);
+                            if (lines.Length > MaximumProjectRows)
+                                throw new InvalidDataException("Project file contains too many rows.");
 
                             int noteListStartIndex = Array.IndexOf(lines, "MUSICLISTSTART");
                             if (noteListStartIndex < 0) noteListStartIndex = lines.Length; // fallback
@@ -1590,7 +1662,7 @@ namespace NeoBleeper
                                 switch (key)
                                 {
                                     case "KeyboardOctave":
-                                        Variables.octave = SafeInt(value, 4);
+                                        Variables.octave = ClampProjectOctave(SafeInt(value, 4));
                                         break;
                                     case "BPM":
                                         Variables.bpm = SafeInt(value, 140);
@@ -1679,6 +1751,7 @@ namespace NeoBleeper
                                 Logger.Log("Alternating note length not found, defaulting to 30 ms", Logger.LogTypes.Info);
                             }
 
+                            EnsureSafeProjectSettings();
                             UpdateNoteLabels();
                             if (Variables.octave == 9) ShiftNoteLabelsToRightForOctave9();
                             listViewNotes.Items.Clear();
@@ -1686,7 +1759,7 @@ namespace NeoBleeper
                             // Parse MUSICLISTSTART block if present
                             if (noteListStartIndex >= 0 && noteListStartIndex < lines.Length)
                             {
-                                for (int i = noteListStartIndex + 1; i < lines.Length; i++)
+                                for (int i = noteListStartIndex + 1; i < lines.Length && i - noteListStartIndex <= MaximumProjectRows; i++)
                                 {
                                     string ln = lines[i].Trim();
                                     if (string.IsNullOrEmpty(ln) || ln.StartsWith("//")) continue;
@@ -1775,7 +1848,7 @@ namespace NeoBleeper
                                 }
                                 else
                                 {
-                                    Variables.octave = SafeIntLocal(rs.KeyboardOctave, 4);
+                                    Variables.octave = ClampProjectOctave(SafeIntLocal(rs.KeyboardOctave, 4));
                                 }
 
                                 Variables.bpm = SafeIntLocal(rs?.BPM, 140);
@@ -1813,7 +1886,10 @@ namespace NeoBleeper
                                 checkBox_play_note3_played.Checked = string.Equals(projectFile.Settings?.PlayNotes?.PlayNote3, "True", StringComparison.OrdinalIgnoreCase);
                                 checkBox_play_note4_played.Checked = string.Equals(projectFile.Settings?.PlayNotes?.PlayNote4, "True", StringComparison.OrdinalIgnoreCase);
 
-                                if (!add_as_note1.Checked && !add_as_note2.Checked && !add_as_note3.Checked && !add_as_note4.Checked)
+                                EnsureSafeProjectSettings();
+
+                                if (!add_as_note1.Checked && !add_as_note2.Checked &&
+                                    !add_as_note3.Checked && !add_as_note4.Checked)
                                     add_as_note1.Checked = true;
 
                                 if (string.IsNullOrWhiteSpace(rs?.TimeSignature))
@@ -1848,6 +1924,10 @@ namespace NeoBleeper
                                 if (Variables.octave == 9) ShiftNoteLabelsToRightForOctave9();
                                 listViewNotes.Items.Clear();
 
+                                if (projectFile.LineList?.Lines != null && projectFile.LineList.Lines.Length > MaximumProjectRows)
+                                {
+                                    throw new InvalidDataException("Project file contains too many rows.");
+                                }
                                 if (projectFile.LineList?.Lines != null && projectFile.LineList.Lines.Length > 0)
                                 {
                                     foreach (var line in projectFile.LineList.Lines)
@@ -2324,13 +2404,16 @@ namespace NeoBleeper
         /// displayed note labels correspond to the correct octave range.</remarks>
         private void UpdateNoteLabels()
         {
-            lbl_c3.Text = "C" + (Variables.octave - 1).ToString();
-            lbl_d3.Text = "D" + (Variables.octave - 1).ToString();
-            lbl_e3.Text = "E" + (Variables.octave - 1).ToString();
-            lbl_f3.Text = "F" + (Variables.octave - 1).ToString();
-            lbl_g3.Text = "G" + (Variables.octave - 1).ToString();
-            lbl_a3.Text = "A" + (Variables.octave - 1).ToString();
-            lbl_b3.Text = "B" + (Variables.octave - 1).ToString();
+            int lowerOctave = Math.Clamp(Variables.octave - 1, MinimumOctave, MaximumOctave);
+            int upperOctave = Math.Clamp(Variables.octave + 1, MinimumOctave, MaximumOctave);
+
+            lbl_c3.Text = "C" + lowerOctave.ToString();
+            lbl_d3.Text = "D" + lowerOctave.ToString();
+            lbl_e3.Text = "E" + lowerOctave.ToString();
+            lbl_f3.Text = "F" + lowerOctave.ToString();
+            lbl_g3.Text = "G" + lowerOctave.ToString();
+            lbl_a3.Text = "A" + lowerOctave.ToString();
+            lbl_b3.Text = "B" + lowerOctave.ToString();
             lbl_c4.Text = "C" + Variables.octave.ToString();
             lbl_d4.Text = "D" + Variables.octave.ToString();
             lbl_e4.Text = "E" + Variables.octave.ToString();
@@ -2338,13 +2421,13 @@ namespace NeoBleeper
             lbl_g4.Text = "G" + Variables.octave.ToString();
             lbl_a4.Text = "A" + Variables.octave.ToString();
             lbl_b4.Text = "B" + Variables.octave.ToString();
-            lbl_c5.Text = "C" + (Variables.octave + 1).ToString();
-            lbl_d5.Text = "D" + (Variables.octave + 1).ToString();
-            lbl_e5.Text = "E" + (Variables.octave + 1).ToString();
-            lbl_f5.Text = "F" + (Variables.octave + 1).ToString();
-            lbl_g5.Text = "G" + (Variables.octave + 1).ToString();
-            lbl_a5.Text = "A" + (Variables.octave + 1).ToString();
-            lbl_b5.Text = "B" + (Variables.octave + 1).ToString();
+            lbl_c5.Text = "C" + upperOctave.ToString();
+            lbl_d5.Text = "D" + upperOctave.ToString();
+            lbl_e5.Text = "E" + upperOctave.ToString();
+            lbl_f5.Text = "F" + upperOctave.ToString();
+            lbl_g5.Text = "G" + upperOctave.ToString();
+            lbl_a5.Text = "A" + upperOctave.ToString();
+            lbl_b5.Text = "B" + upperOctave.ToString();
         }
 
         /// <summary>
@@ -5184,7 +5267,11 @@ namespace NeoBleeper
                         return;
                     }
 
-                    string fileContent = File.ReadAllText(fileName);
+                    if (!TryReadProjectTextFile(fileName, out string fileContent))
+                    {
+                        Logger.Log("Project file could not be read safely.", Logger.LogTypes.Error);
+                        return;
+                    }
                     var kind = DetectProjectFileKind(fileContent);
 
                     if (kind == ProjectFileKind.NBPML || kind == ProjectFileKind.LegacyBMM)
@@ -6895,7 +6982,7 @@ namespace NeoBleeper
             if (keyValuePairs.TryGetValue(keyCode, out var noteInfo))
             {
                 // Calculate the frequency based on the base frequency and octave offset
-                int octave = Variables.octave + noteInfo.octaveOffset;
+                int octave = Math.Clamp(Variables.octave + noteInfo.octaveOffset, MinimumOctave, MaximumOctave);
                 double frequency = noteInfo.baseFreq * Math.Pow(2, octave - 4);
                 return (int)frequency;
             }

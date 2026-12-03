@@ -238,7 +238,13 @@ namespace NeoBleeper
                     // Private key headers
                     (
                         "PrivateKey",
-                        @"-----BEGIN (?:RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----",
+                        @"-----BEGIN (?:RSA |EC |DSA |OPENSSH |ENCRYPTED )?PRIVATE KEY-----[\s\S]*?-----END (?:RSA |EC |DSA |OPENSSH |ENCRYPTED )?PRIVATE KEY-----|-----BEGIN (?:RSA |EC |DSA |OPENSSH |ENCRYPTED )?PRIVATE KEY-----",
+                        "[REDACTED_PRIVATE_KEY]",
+                        RegexOptions.IgnoreCase
+                    ),
+                    (
+                        "PrivateKeyPgP",
+                        @"-----BEGIN PGP PRIVATE KEY BLOCK-----[\s\S]*?-----END PGP PRIVATE KEY BLOCK-----|-----BEGIN PGP PRIVATE KEY BLOCK-----",
                         "[REDACTED_PRIVATE_KEY]",
                         RegexOptions.IgnoreCase
                     ),
@@ -246,9 +252,11 @@ namespace NeoBleeper
                     // Passwords, secrets, and tokens assigned in configuration/code
                     (
                         "AssignedSecret",
-                        @"\b(?:password|passwd|pwd|secret|token|api[_-]?key|" +
-                        @"client[_-]?secret)\s*[:=]\s*[""']?" +
-                        @"[A-Za-z0-9._~+/=-]{8,}[""']?",
+                        @"(?<![A-Za-z0-9])[""']?(?:password|passwd|pwd|secret|token|api[_-]?key|" +
+                        @"assigned[_-]?secret|client[_-]?secret)[""']?\s*[:=]\s*[""']" +
+                        @"[A-Za-z0-9._~+/=-]{8,}[""']?|" +
+                        @"(?<![A-Za-z0-9])[""']?(?:password|passwd|pwd|secret|token|api[_-]?key|" +
+                        @"assigned[_-]?secret|client[_-]?secret)[""']?\s*[:=]\s*[A-Za-z0-9._~+/=-]{8,}",
                         "[REDACTED_SECRET]",
                         RegexOptions.IgnoreCase
                     ),
