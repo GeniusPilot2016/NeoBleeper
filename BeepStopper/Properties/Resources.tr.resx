@@ -141,4 +141,10 @@ Devam etmek istiyor musunuz?</value>
   <data name="PawnIOIsNotInstalled" xml:space="preserve">
     <value>PawnIO yüklü değil. Beep stopper'ın düzgün çalışabilmesi için PawnIO gereklidir. Lütfen PawnIO'nun yüklü olduğundan emin olun ve tekrar deneyin.</value>
   </data>
+  <data name="BeepStopperOnlySupports64BitMessage" xml:space="preserve">
+    <value>BeepStopper yalnızca 64 bit (x64) sistemleri destekler.</value>
+  </data>
+  <data name="UnsupportedArchitectureTitle" xml:space="preserve">
+    <value>Desteklenmeyen mimari</value>
+  </data>
 </root>

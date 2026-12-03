@@ -31,23 +31,12 @@ namespace NeoBleeper
         {
             try
             {
-                Process process = new();
-                process.StartInfo.FileName = "cmd.exe";
-                process.StartInfo.Arguments =
-                    @"/C reg query HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize\";
-                process.StartInfo.UseShellExecute = false;
-                process.StartInfo.RedirectStandardOutput = true;
-                process.StartInfo.CreateNoWindow = true;
-                process.Start();
+                using var personalizeKey = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(
+                    @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
 
-                string output = process.StandardOutput.ReadToEnd();
-                string[] keys = output.Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
-                for (int i = 0; i < keys.Length; i++)
+                if (personalizeKey?.GetValue("AppsUseLightTheme") is int appsUseLightTheme)
                 {
-                    if (keys[i].Contains("AppsUseLightTheme"))
-                    {
-                        return keys[i].EndsWith("0");
-                    }
+                    return appsUseLightTheme == 0;
                 }
             }
             catch (Exception ex)

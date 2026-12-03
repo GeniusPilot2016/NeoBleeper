@@ -37,22 +37,50 @@ namespace BeepStopper
 
             LoadSettings();
             ThemeManager.Initialize();
+
+            if (System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture != System.Runtime.InteropServices.Architecture.X64 ||
+                System.Runtime.InteropServices.RuntimeInformation.OSArchitecture != System.Runtime.InteropServices.Architecture.X64)
+            {
+                MessageForm.Show(themeIndex, Resources.BeepStopperOnlySupports64BitMessage,
+                    Resources.UnsupportedArchitectureTitle, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                ThemeManager.Cleanup();
+                return;
+            }
+
+
+
             if (!ProgramPrecheck.IsRanAsAdmin())
             {
-                MessageForm.Show(Program.themeIndex, Resources.AdminPrivilegesRequiredMessage, string.Empty, MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                Application.Exit();
+                try
+                {
+                    MessageForm.Show(themeIndex, Resources.AdminPrivilegesRequiredMessage, string.Empty, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+                finally
+                {
+                    ThemeManager.Cleanup();
+                }
+                return;
+            }
+
+            if (!ProgramPrecheck.IsPawnIOInstalled())
+            {
+                try
+                {
+                    PawnIOWrapper.InstallPawnIO();
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine($"Failed to install PawnIO: {ex.Message}");
+                }
             }
             if (!ProgramPrecheck.IsPawnIOInstalled())
             {
-                PawnIOWrapper.InstallPawnIO();
+                MessageForm.Show(themeIndex, Resources.PawnIOIsNotInstalled, string.Empty, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                ThemeManager.Cleanup();
+                return;
             }
-            if (!ProgramPrecheck.IsPawnIOInstalled())
-            {
-                MessageForm.Show(Program.themeIndex, Resources.PawnIOIsNotInstalled, string.Empty, MessageBoxButtons.OK, MessageBoxIcon.Error);
-                Application.Exit();
-            }
-            if ((!ProgramPrecheck.IsARM64()) && ProgramPrecheck.IsPawnIOInstalled()
-                && ProgramPrecheck.IsRanAsAdmin()) // Skip PawnIO startup on ARM64 architecture such as most of Copilot+ devices due to lack of system speaker support and require admin privileges to start PawnIO
+
+            if (ProgramPrecheck.IsPawnIOInstalled() && ProgramPrecheck.IsRanAsAdmin())
             {
                 try
                 {
@@ -68,23 +96,46 @@ namespace BeepStopper
             // see https://aka.ms/applicationconfiguration.
             string query = "SELECT * FROM Win32_PNPEntity Where DeviceID like '%PNP0800%'";
             Debug.WriteLine("Checking for system speaker presence...");
-            ManagementObjectSearcher searcher1 = new ManagementObjectSearcher(query);
-            ManagementObjectCollection numberOfSystemSpeakerDevices = searcher1.Get();
-            bool isSystemSpeakerPresent = numberOfSystemSpeakerDevices.Count >= 1;
+            bool isSystemSpeakerPresent;
+            try
+            {
+                using var searcher = new ManagementObjectSearcher(query);
+                using ManagementObjectCollection devices = searcher.Get();
+                isSystemSpeakerPresent = devices.Count >= 1;
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"Failed to check system speaker presence: {ex.Message}");
+                isSystemSpeakerPresent = false;
+            }
             if (isSystemSpeakerPresent)
             {
                 Debug.WriteLine("System speaker is present. Starting the beep stopper application.");
-                Application.Run(new MainWindow());
+                try
+                {
+                    Application.Run(new MainWindow());
+                }
+                finally
+                {
+                    ThemeManager.Cleanup();
+                }
             }
             else
             {
                 Debug.WriteLine("System speaker output is not present or non-standard system speaker output is present. Beep stopper may cause instability or undesirable behaviors.");
-                DialogResult dialogResult = MessageForm.Show(Program.themeIndex, Resources.SystemSpeakerNotPresentMessage, string.Empty, MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+                DialogResult dialogResult = MessageForm.Show(themeIndex, Resources.SystemSpeakerNotPresentMessage, string.Empty, MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
                 switch (dialogResult)
                 {
                     case DialogResult.Yes:
                         Debug.WriteLine("User chose to continue despite the warning. Starting the beep stopper application.");
-                        Application.Run(new MainWindow());
+                        try
+                        {
+                            Application.Run(new MainWindow());
+                        }
+                        finally
+                        {
+                            ThemeManager.Cleanup();
+                        }
                         break;
                     case DialogResult.No:
                         Debug.WriteLine("User chose not to continue. Exiting the application.");

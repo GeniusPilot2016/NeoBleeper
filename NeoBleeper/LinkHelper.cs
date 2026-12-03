@@ -10,11 +10,13 @@ namespace NeoBleeper
         /// <param name="url"></param>
         public static void OpenLink(string url, Form form = null)
         {
-            if (!string.IsNullOrEmpty(url))
+            if (!string.IsNullOrWhiteSpace(url) &&
+                Uri.TryCreate(url, UriKind.Absolute, out Uri? uri) &&
+                (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
             {
                 try
                 {
-                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
                 }
                 catch (Exception ex)
                 {

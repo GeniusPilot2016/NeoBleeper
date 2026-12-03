@@ -141,4 +141,10 @@ No se realizó ninguna acción.</value>
   <data name="PawnIOIsNotInstalled" xml:space="preserve">
     <value>Saan a naikabil ti PawnIO. Kasapulan ti beep stopper ti PawnIO tapno umiso ti panagandar. Pangngaasi a siguraduen a naikabil ti PawnIO ken padasen manen.</value>
   </data>
+  <data name="BeepStopperOnlySupports64BitMessage" xml:space="preserve">
+    <value>BeepStopper solo admite sistemas de 64 bits (x64).</value>
+  </data>
+  <data name="UnsupportedArchitectureTitle" xml:space="preserve">
+    <value>Arquitectura no compatible</value>
+  </data>
 </root>

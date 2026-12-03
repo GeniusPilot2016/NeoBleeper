@@ -406,6 +406,37 @@ namespace NeoBleeper
             catch (Exception ex)
             {
                 WriteDebugLine($"Logger: file write error: {ex.GetType().Name}: {ex.Message}");
+                DrainPendingLogsToDebugOutput();
+            }
+        }
+
+        private static void DrainPendingLogsToDebugOutput()
+        {
+            while (Volatile.Read(ref _shutdownStarted) == 0 || !_pendingLogs.IsEmpty)
+            {
+                bool processed = false;
+                while (_pendingLogs.TryDequeue(out LogEntry entry))
+                {
+                    processed = true;
+                    string message;
+                    try
+                    {
+                        message = SensitiveInformationHandler.RedactPrivateInformation(entry.Message);
+                    }
+                    catch
+                    {
+                        message = "[REDACTED_MASKING_ERROR]";
+                    }
+
+                    DateTime timestamp = ConvertTimestamp(entry.Timestamp);
+                    if (_mirrorEntriesToDebugOutput)
+                    {
+                        WriteDebugLine($"[{timestamp:HH:mm:ss}] - [{GetLogTypeName(entry.Type)}] {message}");
+                    }
+                }
+
+                if (!processed && Volatile.Read(ref _shutdownStarted) == 0)
+                    _shutdownEvent.WaitOne(PollIntervalMilliseconds);
             }
         }
 

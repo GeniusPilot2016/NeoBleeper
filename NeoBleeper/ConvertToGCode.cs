@@ -432,7 +432,12 @@ namespace NeoBleeper
                 MainWindow.SetFallbackInitialFolderForSaveFileDialog(exportGCodeFile);
                 if (exportGCodeFile.ShowDialog(this) == DialogResult.OK)
                 {
-                    string filePath = exportGCodeFile.FileName;
+                    string selectedPath = exportGCodeFile.FileName;
+                    string safeName = SafeFileNameHelper.SanitizeFileName(
+                        Path.GetFileName(selectedPath), "NeoBleeperGCode", "gcode", 80);
+                    string filePath = Path.Combine(
+                        Path.GetDirectoryName(selectedPath) ?? MainWindow.defaultOpenAndSaveDirectory,
+                        safeName);
                     using (StreamWriter writer = new StreamWriter(filePath))
                     {
                         writer.WriteLine(notes);

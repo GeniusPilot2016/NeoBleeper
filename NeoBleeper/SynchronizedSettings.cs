@@ -22,6 +22,7 @@ namespace NeoBleeper
 {
     public class SynchronizedSettings
     {
+        private const long MaximumSettingsFileSizeBytes = 1024 * 1024;
         private static readonly string SettingsFilePath = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location), "SharedSettings.json");
 
         public string Language { get; set; } = "English";
@@ -56,15 +57,22 @@ namespace NeoBleeper
                     return defaultSettings;
                 }
 
-                var json = File.ReadAllText(SettingsFilePath, System.Text.Encoding.UTF8); // Ensure UTF-8 encoding
+                var fileInfo = new FileInfo(SettingsFilePath);
+                if (fileInfo.Length > MaximumSettingsFileSizeBytes)
+                    throw new InvalidDataException("The synchronized settings file exceeds the maximum supported size.");
+
+                var json = File.ReadAllText(SettingsFilePath, System.Text.Encoding.UTF8);
                 if (logToFile)
                     Logger.Log("Synchronized settings loaded successfully.", Logger.LogTypes.Info);
                 else
                     Debug.WriteLine("Synchronized settings loaded successfully.");
-                return JsonSerializer.Deserialize<SynchronizedSettings>(json, new JsonSerializerOptions
+
+                var options = new JsonSerializerOptions
                 {
-                    Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping // Allow direct UTF-8 characters
-                }) ?? new SynchronizedSettings();
+                    MaxDepth = 64,
+                    Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+                };
+                return JsonSerializer.Deserialize<SynchronizedSettings>(json, options) ?? new SynchronizedSettings();
             }
             catch (Exception ex)
             {
@@ -91,9 +99,27 @@ namespace NeoBleeper
                 var json = JsonSerializer.Serialize(this, new JsonSerializerOptions
                 {
                     WriteIndented = true,
-                    Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping // Allow direct UTF-8 characters
+                    MaxDepth = 64,
+                    Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
                 });
-                File.WriteAllText(SettingsFilePath, json, System.Text.Encoding.UTF8); // Ensure UTF-8 encoding
+
+                string directory = Path.GetDirectoryName(SettingsFilePath) ?? AppContext.BaseDirectory;
+                string temporaryPath = Path.Combine(directory, $"{Path.GetFileName(SettingsFilePath)}.{Guid.NewGuid():N}.tmp");
+                try
+                {
+                    File.WriteAllText(temporaryPath, json, System.Text.Encoding.UTF8);
+                    if (File.Exists(SettingsFilePath))
+                        File.Replace(temporaryPath, SettingsFilePath, null);
+                    else
+                        File.Move(temporaryPath, SettingsFilePath);
+                }
+                finally
+                {
+                    if (File.Exists(temporaryPath))
+                    {
+                        try { File.Delete(temporaryPath); } catch { }
+                    }
+                }
             }
             catch (Exception ex)
             {

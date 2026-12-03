@@ -1245,10 +1245,15 @@ namespace NeoBleeper
         {
             try
             {
+                if (xmlContent != null && xmlContent.Length > MaximumProjectFileSizeBytes)
+                    return null;
+
                 var settings = new XmlReaderSettings
                 {
                     DtdProcessing = DtdProcessing.Prohibit,
-                    XmlResolver = null
+                    XmlResolver = null,
+                    MaxCharactersInDocument = MaximumProjectFileSizeBytes,
+                    MaxCharactersFromEntities = 0
                 };
                 using (var sr = new StringReader(xmlContent ?? string.Empty))
                 using (var xr = XmlReader.Create(sr, settings))
@@ -1279,7 +1284,8 @@ namespace NeoBleeper
         private void CreateMusicWithAIResponse(string createdMusic, string createdFileName)
         {
             ClearOpenedProject(); // Clear current project data
-            saveFileDialog.FileName = createdFileName;
+            saveFileDialog.FileName = SafeFileNameHelper.SanitizeFileName(createdFileName,
+                "NeoBleeperMusic_" + DateTime.Now.ToString("yyyyMMdd_HHmmss"), "NBPML", 80);
             lbl_measure_value.Text = "1";
             lbl_beat_value.Text = "0.0";
             lbl_beat_traditional_value.Text = "1";
@@ -1943,7 +1949,9 @@ namespace NeoBleeper
                 var settings = new XmlReaderSettings
                 {
                     DtdProcessing = DtdProcessing.Prohibit,
-                    XmlResolver = null
+                    XmlResolver = null,
+                    MaxCharactersInDocument = MaximumProjectFileSizeBytes,
+                    MaxCharactersFromEntities = 0
                 };
                 using (var sr = new StreamReader(filePath))
                 using (var xr = XmlReader.Create(sr, settings))
@@ -2121,6 +2129,11 @@ namespace NeoBleeper
             {
                 try
                 {
+                    string selectedPath = saveFileDialog.FileName;
+                    string safeName = SafeFileNameHelper.SanitizeFileName(
+                        Path.GetFileName(selectedPath), "NeoBleeperMusic", "NBPML", 80);
+                    saveFileDialog.FileName = Path.Combine(Path.GetDirectoryName(selectedPath) ?? defaultOpenAndSaveDirectory, safeName);
+
                     var savedState = originator.CreateSavedStateMemento(Variables.bpm, Variables.alternatingNoteLength,
                         Variables.noteSilenceRatio, Variables.timeSignature);
                     if (!SaveToNBPML(saveFileDialog.FileName))
@@ -2164,6 +2177,21 @@ namespace NeoBleeper
         {
             try
             {
+                if (string.IsNullOrWhiteSpace(filename))
+                    throw new ArgumentException("A valid file name is required.", nameof(filename));
+
+                string safeDirectory = Path.GetDirectoryName(filename) ?? defaultOpenAndSaveDirectory;
+                string safeName = SafeFileNameHelper.SanitizeFileName(
+                    Path.GetFileName(filename), "NeoBleeperMusic", "NBPML", 80);
+                filename = Path.GetFullPath(Path.Combine(safeDirectory, safeName));
+
+                if (!SafeFileNameHelper.IsSafeFullPath(filename))
+                    throw new InvalidOperationException("The selected file name is not safe.");
+
+                string parentDirectory = Path.GetDirectoryName(filename);
+                if (string.IsNullOrWhiteSpace(parentDirectory) || !Directory.Exists(parentDirectory))
+                    throw new DirectoryNotFoundException("The selected directory does not exist.");
+
                 NBPMLFile.NeoBleeperProjectFile projectFile = new NBPMLFile.NeoBleeperProjectFile
                 {
                     Settings = new NBPMLFile.Settings
@@ -4901,6 +4929,12 @@ namespace NeoBleeper
             cancellationTokenSource?.Dispose();
             portamentoCts?.Cancel();
             portamentoCts?.Dispose();
+            lock (polyPortamentoLock)
+            {
+                polyPortamentoCts?.Cancel();
+                polyPortamentoCts?.Dispose();
+                polyPortamentoCts = null;
+            }
             metronomeTimer?.Stop();
             metronomeTimer?.Dispose();
             MIDIIOUtils._midiIn?.Stop();
@@ -4919,6 +4953,13 @@ namespace NeoBleeper
             isClosing = true;
             StopAllSoundsBeforeClosing();
             ThemeManager.ThemeChanged -= ThemeManager_ThemeChanged;
+            PowerManager.SystemSleeping -= PowerManager_SystemSleeping;
+            PowerManager.PreparingToShutdown -= PowerManager_PreparingToShutdown;
+            PowerManager.PreparingToLogoff -= PowerManager_PreparingToLogoff;
+            PowerManager.SystemHibernating -= PowerManager_SystemHibernating;
+            PowerManager.Logoff -= PowerManager_Logoff;
+            PowerManager.Shutdown -= PowerManager_Shutdown;
+            PowerManager.Cleanup();
         }
         private void rewindToSavedVersionToolStripMenuItem_Click(object sender, EventArgs e)
         {
@@ -5094,9 +5135,12 @@ namespace NeoBleeper
         {
             if (e.Data.GetDataPresent(DataFormats.FileDrop))
             {
-                string[] files = (string[])e.Data.GetData(DataFormats.FileDrop);
+                if (e.Data.GetData(DataFormats.FileDrop) is not string[] files || files.Length == 0)
+                    return;
+
                 string fileName = files[0];
-                OpenFiles(fileName, FileOpenMode.DragAndDrop);
+                if (!string.IsNullOrWhiteSpace(fileName))
+                    OpenFiles(fileName, FileOpenMode.DragAndDrop);
             }
         }
 
@@ -7963,7 +8007,9 @@ namespace NeoBleeper
                 var settings = new XmlReaderSettings
                 {
                     DtdProcessing = DtdProcessing.Prohibit,
-                    XmlResolver = null
+                    XmlResolver = null,
+                    MaxCharactersInDocument = MaximumProjectFileSizeBytes,
+                    MaxCharactersFromEntities = 0
                 };
 
                 using (var sr = new StringReader(cleaned))

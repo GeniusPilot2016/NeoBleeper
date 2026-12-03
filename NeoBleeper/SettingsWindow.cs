@@ -1842,7 +1842,7 @@ namespace NeoBleeper
 
         private void SaveAnthropicAPIKey()
         {
-            if (CreateMusicWithAI.IsOpenAIAPIKeyValidFormat(textBoxAPIKey.Text))
+            if (CreateMusicWithAI.IsAnthropicAPIKeyValidFormat(textBoxAPIKey.Text))
             {
                 decryptedAnthropicAPIKey = textBoxAPIKey.Text;
                 Settings1.Default.EncryptedAnthropicAPIKeyBase64 = encryptionHelper.GenerateEncryptedStringBase64(decryptedAnthropicAPIKey);
@@ -2047,7 +2047,16 @@ namespace NeoBleeper
             if (isTestingSystemSpeaker)
             {
                 e.Cancel = true; // Prevent closing while testing system speaker
+                return;
             }
+
+            textBoxAPIKey.Text = string.Empty;
+            decryptedGeminiAPIKey = string.Empty;
+            decryptedOpenAIAPIKey = string.Empty;
+            decryptedAnthropicAPIKey = string.Empty;
+            decryptedOpenRouterAPIKey = string.Empty;
+            ThemeManager.ThemeChanged -= ThemeManager_ThemeChanged;
+
             if (lyricsOverlay != null && !lyricsOverlay.IsDisposed && !lyricsOverlay.Disposing)
             {
                 lyricsOverlay.Close();

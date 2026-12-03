@@ -275,8 +275,13 @@ namespace NeoBleeper
             {
                 try
                 {
-                    string[] files = (string[])e.Data.GetData(DataFormats.FileDrop);
+                    if (e.Data.GetData(DataFormats.FileDrop) is not string[] files || files.Length == 0)
+                        return;
+
                     string fileName = files[0];
+                    if (string.IsNullOrWhiteSpace(fileName))
+                        return;
+
                     if (MIDIFileValidator.IsMidiFile(fileName))
                     {
                         textBox1.Text = fileName;
@@ -2661,8 +2666,26 @@ namespace NeoBleeper
         {
             try
             {
+                midiFileLoadCts?.Cancel();
+                midiFileLoadCts?.Dispose();
+                midiFileLoadCts = null;
+                _scrollDebounceCts?.Cancel();
+                _scrollDebounceCts?.Dispose();
+                _scrollDebounceCts = null;
+                _playbackRestartTimer?.Stop();
+                _playbackRestartTimer?.Dispose();
+                _playbackRestartTimer = null;
+
                 Stop();
                 try { lyricsOverlay?.Dispose(); } catch { }
+
+                ThemeManager.ThemeChanged -= ThemeManager_ThemeChanged;
+                PowerManager.SystemSleeping -= PowerManager_SystemSleeping;
+                PowerManager.PreparingToShutdown -= PowerManager_PreparingToShutdown;
+                PowerManager.PreparingToLogoff -= PowerManager_PreparingToLogoff;
+                PowerManager.SystemHibernating -= PowerManager_SystemHibernating;
+                PowerManager.Logoff -= PowerManager_Logoff;
+                PowerManager.Shutdown -= PowerManager_Shutdown;
             }
             catch (Exception ex)
             {

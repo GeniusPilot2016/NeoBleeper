@@ -141,4 +141,10 @@ Voulez-vous continuer ?</value>
   <data name="PawnIOIsNotInstalled" xml:space="preserve">
     <value>PawnIO n'est pas installé. Beep stopper a besoin de PawnIO pour fonctionner correctement. Veuillez vous assurer que PawnIO est bien installé, puis réessayez.</value>
   </data>
+  <data name="BeepStopperOnlySupports64BitMessage" xml:space="preserve">
+    <value>BeepStopper prend uniquement en charge les systèmes 64 bits (x64).</value>
+  </data>
+  <data name="UnsupportedArchitectureTitle" xml:space="preserve">
+    <value>Architecture non prise en charge</value>
+  </data>
 </root>

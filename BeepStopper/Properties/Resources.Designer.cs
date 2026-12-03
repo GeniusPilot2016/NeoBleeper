@@ -68,6 +68,25 @@ namespace BeepStopper.Properties {
                 return ResourceManager.GetString("AdminPrivilegesRequiredMessage", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   BeepStopper only supports 64-bit (x64) systems. benzeri yerelleştirilmiş bir dize arar.
+        /// </summary>
+        internal static string BeepStopperOnlySupports64BitMessage {
+            get {
+                return ResourceManager.GetString("BeepStopperOnlySupports64BitMessage", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Unsupported architecture benzeri yerelleştirilmiş bir dize arar.
+        /// </summary>
+        internal static string UnsupportedArchitectureTitle {
+            get {
+                return ResourceManager.GetString("UnsupportedArchitectureTitle", resourceCulture);
+            }
+        }
+
         
         /// <summary>
         ///   An error occurred:  benzeri yerelleştirilmiş bir dize arar.

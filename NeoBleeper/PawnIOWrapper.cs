@@ -145,9 +145,11 @@ namespace NeoBleeper
                 // PawnIO is already installed
                 return;
             }
-            byte[] pawnIOInstallerBytes = Resources.PawnIO_setup;
+            byte[] installerBytes = Resources.PawnIO_setup;
+            if (installerBytes == null || installerBytes.Length == 0)
+                throw new InvalidOperationException("The embedded PawnIO installer is missing.");
+
             // Retrieve the embedded executable bytes from project resources
-            byte[] installerBytes = Properties.Resources.PawnIO_setup;
 
             // Create a unique temporary file path
             string tempFilePath = Path.Combine(Path.GetTempPath(), $"PawnIO_setup_{Guid.NewGuid()}.exe");
@@ -172,7 +174,15 @@ namespace NeoBleeper
                 {
                     if (process != null)
                     {
-                        process.WaitForExit();
+                        if (!process.WaitForExit(TimeSpan.FromMinutes(5)))
+                        {
+                            try
+                            {
+                                process.Kill(entireProcessTree: true);
+                            }
+                            catch (InvalidOperationException) { }
+                            throw new TimeoutException("PawnIO installation did not finish within five minutes.");
+                        }
                         int exitCode = process.ExitCode;
 
                         // PawnIO returns 0 for success, or 3010 (ERROR_SUCCESS_REBOOT_REQUIRED) if a reboot is needed

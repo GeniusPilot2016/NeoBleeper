@@ -141,4 +141,10 @@ Bạn có muốn tiếp tục không?</value>
   <data name="PawnIOIsNotInstalled" xml:space="preserve">
     <value>PawnIO chưa được cài đặt. Beep stopper cần có PawnIO để hoạt động bình thường. Vui lòng đảm bảo rằng PawnIO đã được cài đặt rồi thử lại.</value>
   </data>
+  <data name="BeepStopperOnlySupports64BitMessage" xml:space="preserve">
+    <value>BeepStopper chỉ hỗ trợ hệ thống 64-bit (x64).</value>
+  </data>
+  <data name="UnsupportedArchitectureTitle" xml:space="preserve">
+    <value>Kiến trúc không được hỗ trợ</value>
+  </data>
 </root>

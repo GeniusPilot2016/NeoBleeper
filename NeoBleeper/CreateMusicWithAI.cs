@@ -686,7 +686,7 @@ namespace NeoBleeper
         /// does not validate the key against any external service. It only verifies the format of the string.</remarks>
         /// <param name="APIKey">The API key string to validate. Cannot be null or consist only of white-space characters.</param>
         /// <returns>true if the API key matches the expected Anthropic API key format; otherwise, false.</returns>
-        public static bool IsClaudeAPIKeyValidFormat(string APIKey)
+        public static bool IsAnthropicAPIKeyValidFormat(string APIKey)
         {
             if (string.IsNullOrWhiteSpace(APIKey))
                 return false;
@@ -1823,20 +1823,19 @@ namespace NeoBleeper
                         candidateFilename = beforeLines[beforeLines.Length - 1];
                 }
 
-                generatedFilename = NormalizeEscapedUnicodeAndMojibake(candidateFilename);
+                string normalizedFilename = NormalizeEscapedUnicodeAndMojibake(candidateFilename);
+                generatedFilename = SafeFileNameHelper.SanitizeFileName(normalizedFilename,
+                    "NeoBleeperMusic_" + DateTime.Now.ToString("yyyyMMdd_HHmmss"), "NBPML", 80);
                 output = afterSeparator;
             }
             else
             {
                 // No separator: treat all as content
                 output = normalized.Trim();
-                string promptText = string.Empty;
-                RunOnUIThread(() =>
-                {
-                    if (!IsDisposed && !Disposing)
-                        promptText = textBoxPrompt.Text;
-                });
-                generatedFilename = NormalizeEscapedUnicodeAndMojibake(GenerateFilenameFromPromptOrXml(promptText));
+                string promptText = textBoxPrompt.Text;
+                string normalizedFilename = NormalizeEscapedUnicodeAndMojibake(GenerateFilenameFromPromptOrXml(promptText));
+                generatedFilename = SafeFileNameHelper.SanitizeFileName(normalizedFilename,
+                    "NeoBleeperMusic_" + DateTime.Now.ToString("yyyyMMdd_HHmmss"), "NBPML", 80);
             }
         }
 
@@ -1952,24 +1951,22 @@ namespace NeoBleeper
         {
             if (!string.IsNullOrWhiteSpace(userPrompt))
             {
-                // Use user prompt to create filename
-                // Remove special characters and take first few words
-                string sanitized = Regex.Replace(userPrompt.Trim(), @"[^a-zA-Z0-9\s]", "");
-                string[] words = sanitized.Split(new[] { " " }, StringSplitOptions.RemoveEmptyEntries);
+                string sanitized = Regex.Replace(userPrompt.Trim(), @"[^\p{L}\p{N}\s]", " ",
+                    RegexOptions.CultureInvariant);
+                string[] words = sanitized.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
                 if (words.Length > 0)
                 {
-                    // Take first 2-3 words, max 40 characters
                     string filename = string.Join("", words.Take(3));
-                    if (filename.Length > 40)
-                        filename = filename.Substring(0, 40);
-
-                    return filename;
+                    return SafeFileNameHelper.SanitizeFileName(filename,
+                        "NeoBleeperMusic", "NBPML", 80);
                 }
             }
 
             // Fallback: generate timestamp-based filename
-            return $"NeoBleeperMusic_{DateTime.Now:yyyyMMdd_HHmmss}";
+            return SafeFileNameHelper.SanitizeFileName(
+                $"NeoBleeperMusic_{DateTime.Now:yyyyMMdd_HHmmss}",
+                "NeoBleeperMusic", "NBPML", 80);
         }
         /// <summary>
         /// Determines whether the specified output string represents a JSON-formatted error message.
@@ -4441,7 +4438,11 @@ namespace NeoBleeper
 
         private void CreateMusicWithAI_FormClosed(object sender, FormClosedEventArgs e)
         {
+            ThemeManager.ThemeChanged -= ThemeManager_ThemeChanged;
             try { animationCts?.Cancel(); } catch (ObjectDisposedException) { }
+            try { animationCts?.Dispose(); } catch (ObjectDisposedException) { }
+            try { connectionCts?.Dispose(); } catch (ObjectDisposedException) { }
+            try { cts?.Dispose(); } catch (ObjectDisposedException) { }
             if (isMusicGenerationStarted && wasAnythingCreated)
             {
                 MainWindow.lastCreateTime = DateTime.Now; // Update last create time only if music generation was started

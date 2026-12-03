@@ -18,6 +18,25 @@ namespace NeoBleeper
 {
     public class MIDIFileValidator
     {
+        private const long MaximumMidiFileSizeBytes = 256 * 1024 * 1024;
+        private const int MaximumTrackCount = 1024;
+        private const long MaximumTrackLengthBytes = 64 * 1024 * 1024;
+
+        public static bool IsMidiFileSizeAllowed(string filePath)
+        {
+            if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath))
+                return false;
+
+            try
+            {
+                return new FileInfo(filePath).Length <= MaximumMidiFileSizeBytes;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
         /// <summary>
         /// Determines whether the specified file is a valid Standard MIDI file (SMF) based on its structure and
         /// content.
@@ -33,7 +52,7 @@ namespace NeoBleeper
         {
             try
             {
-                if (!File.Exists(filePath))
+                if (!IsMidiFileSizeAllowed(filePath))
                     return false;
 
                 using (FileStream fs = new FileStream(filePath, FileMode.Open, FileAccess.Read))
@@ -56,7 +75,7 @@ namespace NeoBleeper
 
                     // Step 4: Number of tracks (should be at least 1)
                     ushort trackCount = BitConverter.ToUInt16(br.ReadBytes(2).Reverse().ToArray(), 0);
-                    if (trackCount < 1)
+                    if (trackCount < 1 || trackCount > MaximumTrackCount)
                         return false;
 
                     // Step 5: Ticks per quarter note (should be positive)
@@ -74,12 +93,17 @@ namespace NeoBleeper
 
                         // Track length
                         int trackLength = BitConverter.ToInt32(br.ReadBytes(4).Reverse().ToArray(), 0);
-                        if (trackLength <= 0)
+                        if (trackLength <= 0 || trackLength > MaximumTrackLengthBytes)
                             return false;
 
                         // Validate track data
                         long trackStartPosition = br.BaseStream.Position;
                         long trackEndPosition = trackStartPosition + trackLength;
+                        if (trackEndPosition > br.BaseStream.Length)
+                            return false;
+                        if (trackEndPosition - trackStartPosition != trackLength)
+                            return false;
+
                         byte lastCommand = 0;
                         byte lastChannel = 0;
 
@@ -98,12 +122,16 @@ namespace NeoBleeper
                                     byte metaType = br.ReadByte();
                                     if (!ReadVariableLengthQuantity(br, out int metaLength))
                                         return false;
+                                    if (metaLength < 0 || br.BaseStream.Position + metaLength > trackEndPosition)
+                                        return false;
 
                                     br.BaseStream.Seek(metaLength, SeekOrigin.Current); // Skip meta event data
                                 }
                                 else if (eventType == 0xF0 || eventType == 0xF7) // SysEx event
                                 {
                                     if (!ReadVariableLengthQuantity(br, out int sysExLength))
+                                        return false;
+                                    if (sysExLength < 0 || br.BaseStream.Position + sysExLength > trackEndPosition)
                                         return false;
 
                                     br.BaseStream.Seek(sysExLength, SeekOrigin.Current); // Skip SysEx data

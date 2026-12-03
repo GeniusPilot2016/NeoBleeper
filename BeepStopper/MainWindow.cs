@@ -98,9 +98,18 @@ namespace BeepStopper
                 if (SoundRenderingEngine.SystemSpeakerBeepEngine.IsSystemSpeakerBeepStuck())
                 {
                     SoundRenderingEngine.SystemSpeakerBeepEngine.StopBeep();
-                    Debug.WriteLine("Stuck system speaker beep is stopped.");
-                    MessageForm.Show(Program.themeIndex, Resources.BeepStoppedMessage, String.Empty, MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    this.Close();
+
+                    if (!SoundRenderingEngine.SystemSpeakerBeepEngine.IsSystemSpeakerBeepStuck())
+                    {
+                        Debug.WriteLine("Stuck system speaker beep is stopped.");
+                        MessageForm.Show(Program.themeIndex, Resources.BeepStoppedMessage, String.Empty, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        this.Close();
+                    }
+                    else
+                    {
+                        Debug.WriteLine("System speaker beep could not be stopped.");
+                        MessageForm.Show(Program.themeIndex, Resources.AnErrorOccurredMessage, String.Empty, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    }
                 }
                 else
                 {
@@ -132,6 +141,14 @@ namespace BeepStopper
         private void main_window_Load(object sender, EventArgs e)
         {
             NotificationUtils.SetPrimaryNotifyIcon(this, notifyIconBeepStopper);
+        }
+
+        protected override void OnFormClosed(FormClosedEventArgs e)
+        {
+            settingsChangeTimer.Stop();
+            ThemeManager.ThemeChanged -= ThemeManager_ThemeChanged;
+            fonts.Dispose();
+            base.OnFormClosed(e);
         }
     }
 }

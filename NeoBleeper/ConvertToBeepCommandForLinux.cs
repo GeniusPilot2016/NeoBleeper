@@ -522,10 +522,17 @@ namespace NeoBleeper
             {
                 try
                 {
+                    string selectedPath = saveFileDialog1.FileName;
+                    string safeName = SafeFileNameHelper.SanitizeFileName(
+                        Path.GetFileName(selectedPath), "NeoBleeperBeepCommand", "sh", 80);
+                    string filePath = Path.Combine(
+                        Path.GetDirectoryName(selectedPath) ?? MainWindow.defaultOpenAndSaveDirectory,
+                        safeName);
+
                     string textToSave = richTextBoxBeepCommand.Text.Trim();
                     textToSave = textToSave.Replace("\n", string.Empty);
-                    System.IO.File.WriteAllText(saveFileDialog1.FileName, textToSave);
-                    Logger.Log("Beep command saved as shell script: " + saveFileDialog1.FileName, Logger.LogTypes.Info);
+                    System.IO.File.WriteAllText(filePath, textToSave);
+                    Logger.Log("Beep command saved as shell script: " + filePath, Logger.LogTypes.Info);
                     MessageForm.Show(this, Resources.MessageBeepCommandSaved, string.Empty, MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
                 catch (Exception ex)
