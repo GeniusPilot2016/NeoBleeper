@@ -131,6 +131,7 @@ namespace NeoBleeper
                     Logger.Log($"Failed to save settings: {ex.Message}", Logger.LogTypes.Error);
                 else
                     Debug.WriteLine($"Failed to save settings: {ex.Message}");
+                throw new IOException("Failed to save settings.", ex);
             }
         }
     }

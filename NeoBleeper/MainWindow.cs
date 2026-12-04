@@ -1351,18 +1351,23 @@ namespace NeoBleeper
         /// be null or empty.</param>
         private void CreateMusicWithAIResponse(string createdMusic, string createdFileName)
         {
-            ClearOpenedProject(); // Clear current project data
-            saveFileDialog.FileName = SafeFileNameHelper.SanitizeFileName(createdFileName,
-                "NeoBleeperMusic_" + DateTime.Now.ToString("yyyyMMdd_HHmmss"), "NBPML", 80);
-            lbl_measure_value.Text = "1";
-            lbl_beat_value.Text = "0.0";
-            lbl_beat_traditional_value.Text = "1";
-            lbl_beat_traditional_value.ForeColor = Color.Green;
             string firstLine = createdMusic?.Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.Trim() ?? string.Empty;
             try
             {
-                saveToolStripMenuItem.Enabled = true;
                 var projectFile = DeserializeXMLFromString(createdMusic);
+                if (projectFile == null)
+                    throw new InvalidDataException("The AI-generated music could not be parsed.");
+                if (projectFile.LineList?.Lines?.Length > MaximumProjectRows)
+                    throw new InvalidDataException("Project file contains too many rows.");
+
+                ClearOpenedProject(); // Clear current project data only after validating generated XML
+                saveFileDialog.FileName = SafeFileNameHelper.SanitizeFileName(createdFileName,
+                    "NeoBleeperMusic_" + DateTime.Now.ToString("yyyyMMdd_HHmmss"), "NBPML", 80);
+                lbl_measure_value.Text = "1";
+                lbl_beat_value.Text = "0.0";
+                lbl_beat_traditional_value.Text = "1";
+                lbl_beat_traditional_value.ForeColor = Color.Green;
+                saveToolStripMenuItem.Enabled = true;
                 if (projectFile != null)
                 {
                     // Safe parse helpers
@@ -1597,12 +1602,6 @@ namespace NeoBleeper
                 MessageForm.Show(this, Resources.MessageMusicProjectFileExceedsMaximumSupportedSize, String.Empty, MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
-            ClearOpenedProject(); // Clear current project data
-            saveFileDialog.FileName = string.Empty;
-            lbl_measure_value.Text = "1";
-            lbl_beat_value.Text = "0.0";
-            lbl_beat_traditional_value.Text = "1";
-            lbl_beat_traditional_value.ForeColor = Color.Green;
 
             string fileContent;
             try
@@ -1618,6 +1617,8 @@ namespace NeoBleeper
             }
 
             var kind = DetectProjectFileKind(fileContent);
+            bool openRejected = false;
+            isFileValid = false;
 
             string cleanedContent = RemoveImpuritiesFromFileContent(fileContent); // Remove any unexpected characters or formatting issues that could interfere with parsing, while preserving the original content for potential future use if needed.
             string firstLine = cleanedContent.Split(new[] { "\r\n", "\r", "\n" }, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.Trim() ?? string.Empty;
@@ -1640,13 +1641,13 @@ namespace NeoBleeper
                     {
                         try
                         {
-                            isFileValid = true;
-                            saveToolStripMenuItem.Enabled = true;
-                            saveAsToolStripMenuItem.Enabled = false;
                             string[] lines = cleanedContent.Split(new[] { "\r\n", "\r", "\n" }, StringSplitOptions.None);
                             if (lines.Length > MaximumProjectRows)
                                 throw new InvalidDataException("Project file contains too many rows.");
 
+                            ClearOpenedProject();
+                            saveToolStripMenuItem.Enabled = true;
+                            saveAsToolStripMenuItem.Enabled = false;
                             int noteListStartIndex = Array.IndexOf(lines, "MUSICLISTSTART");
                             if (noteListStartIndex < 0) noteListStartIndex = lines.Length; // fallback
 
@@ -1796,6 +1797,8 @@ namespace NeoBleeper
                                 }
                             }
                             Logger.Log("Bleeper Music Maker file opened successfully", Logger.LogTypes.Info);
+                            isFileValid = true;
+                            currentFilePath = filename;
                         }
                         catch (Exception ex)
                         {
@@ -1804,17 +1807,14 @@ namespace NeoBleeper
                             if (dialogResult != DialogResult.Yes)
                             {
                                 Logger.Log("User chose not to open the file", Logger.LogTypes.Info);
-                                ClearOpenedProject(); // Clear current project data
+                                openRejected = true;
                             }
                             else
                             {
+                                isFileValid = true;
+                                currentFilePath = filename;
                                 Logger.Log("User chose to open the file anyway", Logger.LogTypes.Info);
                             }
-                        }
-                        finally
-                        {
-                            isFileValid = true;
-                            currentFilePath = filename;
                         }
                         break;
                     }
@@ -1822,13 +1822,19 @@ namespace NeoBleeper
                     {
                         try
                         {
-                            isFileValid = true;
+                            var projectFile = DeserializeXML(filename);
+                            if (projectFile == null)
+                                throw new InvalidDataException("The project file could not be parsed.");
+                            if (projectFile.LineList?.Lines?.Length > MaximumProjectRows)
+                                throw new InvalidDataException("Project file contains too many rows.");
+                            if (projectFile.LineList?.Lines?.Any(line => line == null) == true)
+                                throw new InvalidDataException("Project file contains an empty row.");
+
+                            ClearOpenedProject();
                             saveToolStripMenuItem.Enabled = true;
                             saveAsToolStripMenuItem.Enabled = true;
-                            var projectFile = DeserializeXML(filename);
-                            if (projectFile != null)
-                            {
-                                // Use same safe-parsing approach as AI loader
+
+                            // Use same safe-parsing approach as AI loader
                                 static int SafeIntLocal(string s, int defaultVal) =>
                                     int.TryParse(s, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : defaultVal;
                                 static double SafeDoubleFromPercentLocal(string s, double defaultVal)
@@ -1922,51 +1928,45 @@ namespace NeoBleeper
                                     Logger.Log("Alternating note length not found, defaulting to 30 ms", Logger.LogTypes.Info);
                                 }
 
-                                UpdateNoteLabels();
-                                if (Variables.octave == 9) ShiftNoteLabelsToRightForOctave9();
-                                listViewNotes.Items.Clear();
+                                    UpdateNoteLabels();
+                                    if (Variables.octave == 9) ShiftNoteLabelsToRightForOctave9();
+                                    listViewNotes.Items.Clear();
 
-                                if (projectFile.LineList?.Lines != null && projectFile.LineList.Lines.Length > MaximumProjectRows)
-                                {
-                                    throw new InvalidDataException("Project file contains too many rows.");
-                                }
-                                if (projectFile.LineList?.Lines != null && projectFile.LineList.Lines.Length > 0)
-                                {
-                                    foreach (var line in projectFile.LineList.Lines)
+                                    if (projectFile.LineList?.Lines != null && projectFile.LineList.Lines.Length > 0)
                                     {
-                                        ListViewItem item = new ListViewItem(ConvertNoteLengthIntoLocalized(line.Length));
-                                        item.SubItems.Add(line.Note1 ?? string.Empty);
-                                        item.SubItems.Add(line.Note2 ?? string.Empty);
-                                        item.SubItems.Add(line.Note3 ?? string.Empty);
-                                        item.SubItems.Add(line.Note4 ?? string.Empty);
-                                        item.SubItems.Add(ConvertModifiersIntoLocalized(line.Mod ?? string.Empty));
-                                        item.SubItems.Add(ConvertArticulationsIntoLocalized(line.Art ?? string.Empty));
-                                        listViewNotes.Items.Add(item);
+                                        foreach (var line in projectFile.LineList.Lines)
+                                        {
+                                            ListViewItem item = new ListViewItem(ConvertNoteLengthIntoLocalized(line.Length));
+                                            item.SubItems.Add(line.Note1 ?? string.Empty);
+                                            item.SubItems.Add(line.Note2 ?? string.Empty);
+                                            item.SubItems.Add(line.Note3 ?? string.Empty);
+                                            item.SubItems.Add(line.Note4 ?? string.Empty);
+                                            item.SubItems.Add(ConvertModifiersIntoLocalized(line.Mod ?? string.Empty));
+                                            item.SubItems.Add(ConvertArticulationsIntoLocalized(line.Art ?? string.Empty));
+                                            listViewNotes.Items.Add(item);
+                                        }
                                     }
+                                    Logger.Log("NeoBleeper file opened successfully", Logger.LogTypes.Info);
+                                    isFileValid = true;
+                                    currentFilePath = filename;
                                 }
-                            }
-                            Logger.Log("NeoBleeper file opened successfully", Logger.LogTypes.Info);
-                        }
-                        catch (Exception ex)
+                                catch (Exception ex)
                         {
                             Logger.Log("Error opening NeoBleeper file: " + ex.Message, Logger.LogTypes.Error);
                             DialogResult dialogResult = MessageForm.Show(this, Resources.MessageNonStandardNeoBleeperFile, string.Empty, MessageBoxButtons.YesNo, MessageBoxIcon.Question);
                             if (dialogResult != DialogResult.Yes)
                             {
                                 Logger.Log("User chose not to open the file", Logger.LogTypes.Info);
-                                ClearOpenedProject();
+                                openRejected = true;
                             }
                             else
                             {
+                                isFileValid = true;
+                                currentFilePath = filename;
                                 isModified = false;
                                 UpdateFormTitle();
                                 Logger.Log("User chose to open the file anyway", Logger.LogTypes.Info);
                             }
-                        }
-                        finally
-                        {
-                            isFileValid = true;
-                            currentFilePath = filename;
                         }
                         break;
                     }
@@ -1978,6 +1978,9 @@ namespace NeoBleeper
                         break;
                     }
             }
+
+            if (openRejected)
+                return;
 
             // finalize
             initialMemento = originator.CreateSavedStateMemento(Variables.bpm, Variables.alternatingNoteLength,

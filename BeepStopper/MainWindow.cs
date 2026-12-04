@@ -17,14 +17,12 @@
 using BeepStopper.Properties;
 using NeoBleeper;
 using System.Diagnostics;
-using System.Drawing.Text;
 using static UIHelper;
 
 namespace BeepStopper
 {
     public partial class MainWindow : Form
     {
-        PrivateFontCollection fonts = new PrivateFontCollection();
         public MainWindow()
         {
             InitializeComponent();
@@ -147,7 +145,7 @@ namespace BeepStopper
         {
             settingsChangeTimer.Stop();
             ThemeManager.ThemeChanged -= ThemeManager_ThemeChanged;
-            fonts.Dispose();
+            UIFonts.Instance.Dispose();
             base.OnFormClosed(e);
         }
     }
