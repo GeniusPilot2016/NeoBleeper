@@ -49,11 +49,12 @@ namespace NeoBleeper
                 {
                     // Create default settings if the file doesn't exist
                     var defaultSettings = new SynchronizedSettings();
-                    defaultSettings.Save(logToFile);
+                    if (logToFile)
+                        defaultSettings.Save();
                     if (logToFile)
                         Logger.Log("Settings file not found. Created default settings.", Logger.LogTypes.Info);
                     else
-                        Debug.WriteLine("Settings file not found. Created default settings.");
+                        Debug.WriteLine("Settings file not found. Using default settings.");
                     return defaultSettings;
                 }
 
@@ -94,6 +95,9 @@ namespace NeoBleeper
         /// false, errors are logged to the debug output instead of the main logger.</param>
         public void Save(bool saveToFile = true)
         {
+            if (!saveToFile)
+                return;
+
             try
             {
                 var json = JsonSerializer.Serialize(this, new JsonSerializerOptions

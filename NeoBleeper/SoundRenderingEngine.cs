@@ -748,7 +748,7 @@ namespace NeoBleeper
                             {
                                 if (Regex.IsMatch(identifier, affectedAMDChipsetPattern, RegexOptions.IgnoreCase))
                                 {
-                                    string chipset = Regex.Match(identifier, affectedIntelChipsetPattern, RegexOptions.IgnoreCase).Value;
+                                    string chipset = Regex.Match(identifier, affectedAMDChipsetPattern, RegexOptions.IgnoreCase).Value;
                                     string localizedAffectedMessage = Resources.StatusCheckingChipsetForSystemSpeakerIssues.Replace("{chipset}", chipset);
                                     Program.splashScreen.UpdateStatus(localizedAffectedMessage, 5);
                                     Program.isAffectedChipsetChecked = true; // Mark that the check has been performed

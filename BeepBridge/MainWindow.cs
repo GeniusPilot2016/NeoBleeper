@@ -14,7 +14,9 @@
 // You should have received a copy of the GNU General Public License
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
+using Microsoft.Win32;
 using System.Diagnostics;
+using System.Text.RegularExpressions;
 
 namespace BeepBridge
 {
@@ -23,72 +25,604 @@ namespace BeepBridge
         public MainWindow()
         {
             InitializeComponent();
+
+            UpdateButtonStates();
             if (IsRunAsAdmin())
             {
                 buttonEnableBeepSlider.Enabled = !IsBeepSliderAlreadyEnabled(); // Disable the button if the beep slider is already enabled as default.
             }
-            CheckIsProgramRanAsAdmin(); // Check if the program is run as administrator and display a warning message if it is not.
+            CheckIsProgramRanAsAdmin();
+        }
+        private static readonly string BackupDirectory =
+    Path.Combine(
+        Environment.GetFolderPath(
+            Environment.SpecialFolder.CommonApplicationData),
+        "BeepBridge",
+        "Backups");
+
+        private static readonly string BackupFilePath =
+            Path.Combine(BackupDirectory, "AudioSettings.reg");
+        private const string AudioRegistryPath =
+    @"SYSTEM\CurrentControlSet\Control\Class\" +
+    @"{4d36e96c-e325-11ce-bfc1-08002be10318}";
+
+        private enum AudioDriverVendor
+        {
+            Unknown,
+            Realtek,
+            Conexant,
+            Senary
         }
 
-        private void buttonEnableBeepSlider_Click(object sender, EventArgs e)
+        private AudioDriverVendor DetectAudioDriverVendor(
+            RegistryKey key)
         {
-            // The magic button that fits the 8 years that I was trying playing tune through my old laptop's system speaker.
+            string information = string.Join(" ", new[]
+            {
+        key.GetValue("CompanyName")?.ToString(),
+        key.GetValue("ProductName")?.ToString(),
+        key.GetValue("DriverDesc")?.ToString(),
+        key.GetValue("ProviderName")?.ToString(),
+        key.GetValue("MatchingDeviceId")?.ToString(),
+        key.GetValue("Driver")?.ToString()
+    }).ToLowerInvariant();
+
+            if (information.Contains("senary"))
+                return AudioDriverVendor.Senary;
+
+            if (information.Contains("realtek") ||
+                information.Contains("ven_10ec") ||
+                information.Contains("rtkvhd"))
+                return AudioDriverVendor.Realtek;
+
+            if (information.Contains("conexant") ||
+                information.Contains("ven_14f1") ||
+                information.Contains("chdrt"))
+                return AudioDriverVendor.Conexant;
+
+            return AudioDriverVendor.Unknown;
+        }
+        private void buttonEnableBeepSlider_Click(
+    object sender, EventArgs e)
+        {
+            if (!IsRunAsAdmin())
+                return;
+
             try
             {
-                progressBar1.Visible = true; // Show the progress bar to indicate that the process is underway.
+                buttonEnableBeepSlider.Enabled = false;
+                progressBar1.Visible = true;
+                progressBar1.Style = ProgressBarStyle.Marquee;
 
-                // Take restoration point before making any changes to the system. This allows users to easily revert any changes made by the Beep Bridge in case something goes wrong.
                 TakeRestorationPoint();
-
-                // Take backup of the current settings of the beeping channel of the sound chip. This is important to ensure that users can restore their original settings if they want to revert the changes made by the Beep Bridge.
                 TakeBackupOfCurrentSettings();
 
-                // Enable the beep slider in the mixer and unmute the beeping channel of the sound chip. This allows users to control the volume of the system speaker and use it for playing tunes through the Beep Bridge.
+                if (!IsBackupPresent())
+                    throw new InvalidOperationException(
+                        "A backup must be created first.");
+
                 ShowBeepSlider();
 
                 labelStatus.Enabled = true;
-                labelStatus.ForeColor = Color.Green; // Set the status label color to green to indicate success.
-                labelStatus.Text = "Beep slider enabled successfully! The computer should be rebooted for the changes to take effect."; // Display a success message in the status label.
+                labelStatus.ForeColor = Color.DarkOrange;
 
-                // Ask the user to reboot the computer for the changes to take effect. This is important because some changes made by the Beep Bridge may require a reboot to be applied properly.
-                AskAndReboot(); // Prompt the user to reboot the computer for the changes to take effect.
+                labelStatus.Text =
+                    "Configuration applied. Restart required " +
+                    "to verify whether the beep slider is available.";
+
+                AskAndReboot();
+            }
+            catch (OperationCanceledException)
+            {
+                labelStatus.Text = "Operation cancelled.";
             }
             catch (Exception ex)
             {
-                labelStatus.ForeColor = Color.Red; // Set the status label color to red to indicate an error.
-                labelStatus.Text = $"An error occurred: {ex.Message}"; // Display the error message in the status label.
+                labelStatus.ForeColor = Color.Red;
+                labelStatus.Text =
+                    $"An error occurred: {ex.Message}";
             }
             finally
             {
-                progressBar1.Visible = false; // Hide the progress bar after the process is complete.
+                progressBar1.Visible = false;
+                UpdateButtonStates();
             }
         }
 
         private void buttonRevertChanges_Click(object sender, EventArgs e)
         {
-            // Revert the changes to the system speaker settings. This is important in case the user wants to restore the original settings after using the Beep Bridge.
+            if (!IsRunAsAdmin())
+                return;
+
+            if (!IsBackupPresent())
+            {
+                MessageBox.Show(
+                    "No valid audio settings backup was found.",
+                    "Backup Not Found",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+
+                return;
+            }
+
+            if (MessageBox.Show(
+                "Do you want to restore the original audio settings?\n\n" +
+                "A restart will be required for the changes to take effect.",
+                "Revert Changes",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question) != DialogResult.Yes)
+            {
+                return;
+            }
+
+            try
+            {
+                buttonEnableBeepSlider.Enabled = false;
+                buttonRevertChanges.Enabled = false;
+
+                progressBar1.Visible = true;
+                progressBar1.Style = ProgressBarStyle.Marquee;
+
+                labelStatus.Enabled = true;
+                labelStatus.ForeColor = SystemColors.ControlText;
+                labelStatus.Text = "Restoring original audio settings...";
+                labelStatus.Refresh();
+
+                RestoreOriginalAudioSettings();
+
+                File.Delete(BackupFilePath);
+
+                labelStatus.ForeColor = Color.DarkGreen;
+                labelStatus.Text =
+                    "Original audio settings restored. Restart required.";
+                buttonRevertChanges.Enabled = false;
+                AskAndReboot();
+            }
+            catch (Exception ex)
+            {
+                labelStatus.ForeColor = Color.Red;
+                labelStatus.Text = $"Restoration failed: {ex.Message}";
+
+                Debug.WriteLine(ex);
+            }
+            finally
+            {
+                progressBar1.Visible = false;
+                UpdateButtonStates();
+            }
+        }
+
+        private void RestoreOriginalAudioSettings()
+        {
+            if (!IsBackupPresent())
+            {
+                throw new InvalidOperationException(
+                    "A valid registry backup is required.");
+            }
+
+            string registryPath = GetSpeakerConfigDirectoryInRegistry();
+
+            string backupRoot =
+                @"HKEY_LOCAL_MACHINE\" + registryPath;
+
+            string[] backupLines = File.ReadAllLines(BackupFilePath);
+
+            // Ensure that the backup belongs to the selected registry path.
+            bool rootFound = false;
+
+            foreach (string line in backupLines)
+            {
+                string trimmed = line.Trim();
+
+                if (!trimmed.StartsWith("[") ||
+                    !trimmed.EndsWith("]"))
+                {
+                    continue;
+                }
+
+                string section = trimmed.Substring(
+                    1, trimmed.Length - 2);
+
+                if (section.Equals(
+                    backupRoot,
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    rootFound = true;
+                }
+                else if (!section.StartsWith(
+                    backupRoot + "\\",
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new InvalidOperationException(
+                        "The backup contains unexpected registry paths.");
+                }
+            }
+
+            if (!rootFound)
+            {
+                throw new InvalidOperationException(
+                    "The backup does not belong to the selected audio device.");
+            }
+
+            using var key = Registry.LocalMachine.OpenSubKey(
+                registryPath, true);
+
+            if (key == null)
+            {
+                throw new InvalidOperationException(
+                    "Cannot access the audio driver settings.");
+            }
+
+            AudioDriverVendor vendor = DetectAudioDriverVendor(key);
+
+            bool removeCreatedBeepValue =
+                (vendor == AudioDriverVendor.Conexant ||
+                 vendor == AudioDriverVendor.Senary) &&
+                !RegistryBackupContainsValue(
+                    backupLines,
+                    backupRoot + @"\Settings\OEM",
+                    "EnableChangePCBeep");
+
+            labelStatus.Text = "Importing original registry settings...";
+            labelStatus.Refresh();
+
+            var startInfo = new ProcessStartInfo
+            {
+                FileName = Path.Combine(
+                    Environment.SystemDirectory, "reg.exe"),
+
+                Arguments = $"import \"{BackupFilePath}\"",
+
+                UseShellExecute = false,
+                CreateNoWindow = true
+            };
+
+            using var process = Process.Start(startInfo)
+                ?? throw new InvalidOperationException(
+                    "Could not start registry restoration.");
+
+            process.WaitForExit();
+
+            if (process.ExitCode != 0)
+            {
+                throw new InvalidOperationException(
+                    $"Registry restoration failed. Exit code: {process.ExitCode}");
+            }
+
+            // Importing a REG file does not remove values that
+            // did not exist when the backup was created.
+            if (removeCreatedBeepValue)
+            {
+                using var oem = key.OpenSubKey(
+                    @"Settings\OEM", true);
+
+                if (oem != null)
+                {
+                    oem.DeleteValue(
+                        "EnableChangePCBeep",
+                        throwOnMissingValue: false);
+                }
+            }
+
+            key.Flush();
+        }
+        private bool RegistryBackupContainsValue(
+    string[] backupLines,
+    string registryPath,
+    string valueName)
+        {
+            string currentSection = string.Empty;
+
+            foreach (string line in backupLines)
+            {
+                string trimmed = line.Trim();
+
+                if (trimmed.StartsWith("[") &&
+                    trimmed.EndsWith("]"))
+                {
+                    currentSection = trimmed.Substring(
+                        1, trimmed.Length - 2);
+
+                    continue;
+                }
+
+                if (!currentSection.Equals(
+                    registryPath,
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                if (trimmed.StartsWith(
+                    $"\"{valueName}\"=",
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+        private void UpdateButtonStates()
+        {
+            bool isAdmin = IsRunAsAdmin();
+
+            if (!isAdmin)
+            {
+                buttonEnableBeepSlider.Enabled = false;
+                buttonRevertChanges.Enabled = false;
+                return;
+            }
+
+            bool backupPresent = IsBackupPresent();
+            bool beepSliderEnabled = IsBeepSliderAlreadyEnabled();
+
+            buttonEnableBeepSlider.Enabled = !beepSliderEnabled;
+            buttonRevertChanges.Enabled = backupPresent;
         }
 
         private void TakeRestorationPoint()
         {
-            // This method takes restoration point that can be used in "System Restore" feature of Windows. This allows users to easily revert any changes made by the Beep Bridge in case something goes wrong.
             labelStatus.Enabled = true;
             labelStatus.Text = "Taking restoration point...";
+            labelStatus.Refresh();
+
+            var startInfo = new ProcessStartInfo
+            {
+                FileName = "powershell.exe",
+                Arguments =
+                    "-NoProfile -NonInteractive -Command " +
+                    "\"$ErrorActionPreference = 'Stop'; " +
+                    "Checkpoint-Computer " +
+                    "-Description 'Before BeepBridge Changes' " +
+                    "-RestorePointType MODIFY_SETTINGS\"",
+                UseShellExecute = false,
+                CreateNoWindow = true
+            };
+
+            try
+            {
+                using var process = Process.Start(startInfo)
+                    ?? throw new InvalidOperationException(
+                        "Could not start PowerShell.");
+
+                process.WaitForExit();
+
+                if (process.ExitCode != 0)
+                {
+                    throw new InvalidOperationException(
+                        "System Restore point creation failed.");
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine(ex.Message);
+
+                if (MessageBox.Show(
+                    "A restoration point could not be created.\n\n" +
+                    "Continue with a registry backup only?",
+                    "Restoration Point Warning",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Warning) != DialogResult.Yes)
+                {
+                    throw new OperationCanceledException();
+                }
+            }
         }
 
         private void TakeBackupOfCurrentSettings()
         {
-            // This method takes backup of the current settings of the beeping channel of sound chip. This is important to ensure that users can restore their original settings if they want to revert the changes made by the Beep Bridge.
             labelStatus.Enabled = true;
             labelStatus.Text = "Taking backup of current settings...";
+            labelStatus.Refresh();
+
+            // Preserve the original settings if a backup already exists.
+            if (IsBackupPresent())
+                return;
+
+            Directory.CreateDirectory(BackupDirectory);
+
+            string registryPath =
+                GetSpeakerConfigDirectoryInRegistry();
+
+            string temporaryFile = BackupFilePath + ".tmp";
+
+            var startInfo = new ProcessStartInfo
+            {
+                FileName = "reg.exe",
+                Arguments =
+                    $"export \"HKLM\\{registryPath}\" \"{temporaryFile}\" /y",
+                UseShellExecute = false,
+                CreateNoWindow = true
+            };
+
+            try
+            {
+                using var process = Process.Start(startInfo)
+                    ?? throw new InvalidOperationException(
+                        "Could not start registry backup process.");
+
+                process.WaitForExit();
+
+                if (process.ExitCode != 0 ||
+                    !File.Exists(temporaryFile) ||
+                    new FileInfo(temporaryFile).Length == 0)
+                {
+                    throw new InvalidOperationException(
+                        "Failed to create audio settings backup.");
+                }
+
+                File.Move(temporaryFile, BackupFilePath, true);
+
+                labelStatus.Text = "Audio settings backed up successfully.";
+            }
+            finally
+            {
+                if (File.Exists(temporaryFile))
+                    File.Delete(temporaryFile);
+            }
         }
 
         private void ShowBeepSlider()
         {
-            // This method shows the beep slider in the mixer and unmutes the beeping channel of the sound chip.
             labelStatus.Enabled = true;
-            labelStatus.Text = "Enabling beep slider...";
-            // Code to enable the beep slider goes here.
+            labelStatus.Text = "Detecting audio driver...";
+
+            string registryPath =
+                GetSpeakerConfigDirectoryInRegistry();
+
+            using var key = Registry.LocalMachine.OpenSubKey(
+                registryPath, true);
+
+            if (key == null)
+                throw new InvalidOperationException(
+                    "Cannot access audio driver settings.");
+
+            AudioDriverVendor vendor =
+                DetectAudioDriverVendor(key);
+
+            switch (vendor)
+            {
+                case AudioDriverVendor.Senary:
+                case AudioDriverVendor.Conexant:
+                    EnableConexantBeepSlider(key);
+                    break;
+
+                case AudioDriverVendor.Realtek:
+                    EnableRealtekBeepSlider(key);
+                    break;
+
+                default:
+                    throw new NotSupportedException(
+                        "Unsupported audio driver.");
+            }
+        }
+
+        private void EnableConexantBeepSlider(RegistryKey key)
+        {
+            labelStatus.Text =
+                "Configuring Senary/Conexant audio...";
+
+            using var oem = key.OpenSubKey(
+                @"Settings\OEM", true);
+
+            if (oem == null)
+                throw new InvalidOperationException(
+                    "OEM settings not found.");
+
+            if (MessageBox.Show(
+                "This driver uses an experimental PC Beep tweak. " +
+                "It may not work on every codec. Continue?",
+                "Experimental driver configuration",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Warning) != DialogResult.Yes)
+            {
+                throw new OperationCanceledException();
+            }
+
+            oem.SetValue(
+                "EnableChangePCBeep",
+                1,
+                RegistryValueKind.DWord);
+        }
+
+        private void EnableRealtekBeepSlider(
+    RegistryKey key)
+        {
+            labelStatus.Text = "Configuring Realtek audio...";
+
+            string[] candidateNames =
+            {
+        "EnablePCBeep",
+        "EnableBeep",
+        "ShowPCBeep",
+        "ShowBeepSlider",
+        "DisablePCBeep",
+        "DisableBeep",
+        "HidePCBeep",
+        "HideBeepSlider"
+    };
+
+            var candidates = new HashSet<string>(
+                candidateNames,
+                StringComparer.OrdinalIgnoreCase);
+
+            int changes = EnableExistingBeepValues(
+                key, candidates);
+
+            if (changes == 0)
+            {
+                throw new NotSupportedException(
+                    "No recognized PC Beep configuration " +
+                    "was found in this Realtek driver.");
+            }
+        }
+        private int EnableExistingBeepValues(
+    RegistryKey key,
+    HashSet<string> candidates)
+        {
+            int changes = 0;
+
+            foreach (string name in key.GetValueNames())
+            {
+                if (!candidates.Contains(name))
+                    continue;
+
+                if (MessageBox.Show(
+                    $"Modify {key.Name}\\{name}?\n\n" +
+                    "This setting has not been verified.",
+                    "Experimental configuration",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Warning) != DialogResult.Yes)
+                {
+                    continue;
+                }
+
+                int enabledValue = (int)GetEnableValue(name);
+
+                switch (key.GetValueKind(name))
+                {
+                    case RegistryValueKind.DWord:
+                        key.SetValue(name, enabledValue,
+                            RegistryValueKind.DWord);
+                        changes++;
+                        break;
+
+                    case RegistryValueKind.QWord:
+                        key.SetValue(name, (long)enabledValue,
+                            RegistryValueKind.QWord);
+                        changes++;
+                        break;
+
+                    case RegistryValueKind.Binary:
+                        if (key.GetValue(name) is byte[] bytes &&
+                            (bytes.Length == 1 || bytes.Length == 4) &&
+                            bytes.Skip(1).All(b => b == 0) &&
+                            bytes[0] <= 1)
+                        {
+                            bytes[0] = (byte)enabledValue;
+
+                            key.SetValue(name, bytes,
+                                RegistryValueKind.Binary);
+
+                            changes++;
+                        }
+                        break;
+                }
+            }
+
+            foreach (string name in key.GetSubKeyNames())
+            {
+                using var subkey = key.OpenSubKey(name, true);
+
+                if (subkey != null)
+                {
+                    changes += EnableExistingBeepValues(
+                        subkey, candidates);
+                }
+            }
+
+            return changes;
         }
 
         private bool IsBeepSliderAlreadyEnabled()
@@ -124,29 +658,47 @@ namespace BeepBridge
         }
         private bool IsBackupPresent()
         {
-            // This method checks if the backup of the current settings is present. If it is not, then it means that the user has not taken a backup before enabling the beep slider, and they should be prompted to take a backup before proceeding.
-            return false; // Placeholder return value
+            try
+            {
+                return File.Exists(BackupFilePath) &&
+                       new FileInfo(BackupFilePath).Length > 0 &&
+                       File.ReadLines(BackupFilePath).FirstOrDefault() ==
+                           "Windows Registry Editor Version 5.00";
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"Backup check failed: {ex.Message}");
+                return false;
+            }
         }
 
         private void AskAndReboot()
         {
-            // This method prompts the user to reboot the computer for the changes to take effect. This is important because some changes made by the Beep Bridge may require a reboot to be applied properly.
-            DialogResult result = MessageBox.Show("The computer needs to be rebooted for the changes to take effect. Do you want to reboot now?", "Reboot Required", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+            DialogResult result = MessageBox.Show(
+                "The computer needs to be rebooted for the " +
+                "changes to take effect.\n\n" +
+                "Save your work before continuing.\n\n" +
+                "Do you want to reboot now?",
+                "Reboot Required",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question);
+
             if (result == DialogResult.Yes)
             {
-                // Code to reboot the computer goes here.
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = "shutdown.exe",
+                    Arguments = "/r /t 0",
+                    UseShellExecute = false,
+                    CreateNoWindow = true
+                });
             }
         }
 
         private bool IsBeepSliderEnabledAsDefault()
         {
-            // This method checks if the beep slider is enabled as default in the system. If it is, then there is no need to enable it again, and the user can directly use the Beep Bridge without taking any backup or restoration point.
-
-            // This is important to check because if the beep slider is already enabled as default, then there is no need to take a backup or restoration point, and the user can directly use the Beep Bridge without any additional steps.
-            bool isBeepSliderAlreadyEnabled = IsBeepSliderAlreadyEnabled();
-            // If backup is not present, it means the beep slider is enabled as default.
-            bool isBackupPresent = !IsBackupPresent();
-            return isBeepSliderAlreadyEnabled && isBackupPresent; // If the beep slider is already enabled and there is no backup, it means the beep slider is enabled as default.
+            return IsBeepSliderAlreadyEnabled() &&
+                   !IsBackupPresent();
         }
         private bool IsRunAsAdmin()
         {
@@ -179,8 +731,83 @@ namespace BeepBridge
 
         private string GetSpeakerConfigDirectoryInRegistry()
         {
-            string rootPath = @"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Class\{4d36e96c-e325-11ce-bfc1-08002be10318}";
-            return "";
+            using var root = Registry.LocalMachine.OpenSubKey(
+                AudioRegistryPath);
+
+            if (root == null)
+                throw new InvalidOperationException(
+                    "Audio registry directory not found.");
+
+            var matches = new List<string>();
+
+            foreach (string name in root.GetSubKeyNames())
+            {
+                if (!Regex.IsMatch(name, @"^\d{4}$"))
+                    continue;
+
+                using var key = root.OpenSubKey(name);
+
+                if (key == null)
+                    continue;
+
+                if (DetectAudioDriverVendor(key) !=
+                    AudioDriverVendor.Unknown)
+                {
+                    matches.Add(AudioRegistryPath + "\\" + name);
+                }
+            }
+
+            if (matches.Count == 0)
+                throw new NotSupportedException(
+                    "No supported audio codec was found.");
+
+            if (matches.Count > 1)
+                throw new InvalidOperationException(
+                    "Multiple audio codecs were found. " +
+                    "An explicit device selection is required.");
+
+            return matches[0];
+        }
+        private string FindAudioDriverBinary(RegistryKey key)
+        {
+            string infName = key.GetValue("InfPath")?.ToString()
+                ?? throw new InvalidOperationException(
+                    "Driver INF not found.");
+
+            var startInfo = new ProcessStartInfo
+            {
+                FileName = "pnputil.exe",
+                Arguments = "/export-driver " + infName +
+                    " \"" + Path.GetTempPath().TrimEnd('\\') +
+                    "\"",
+                UseShellExecute = false,
+                CreateNoWindow = true
+            };
+
+            // Prefer locating the installed service binary
+            // instead of exporting or modifying the driver.
+
+            string driverName =
+                key.GetValue("Driver")?.ToString() ?? "";
+
+            if (string.IsNullOrWhiteSpace(driverName))
+            {
+                driverName = DetectAudioDriverVendor(key) ==
+                    AudioDriverVendor.Realtek
+                    ? "RTKVHD64.sys"
+                    : "CHDRT64ISST.sys";
+            }
+
+            string path = Path.Combine(
+                Environment.SystemDirectory,
+                "drivers", driverName);
+
+            if (File.Exists(path))
+                return path;
+
+            throw new FileNotFoundException(
+                "The active driver binary could not be resolved.",
+                driverName);
         }
 
         string[] negativeKeys = new string[]
@@ -204,21 +831,24 @@ namespace BeepBridge
 
         private uint GetEnableValue(string keyName)
         {
-            foreach (string key in negativeKeys)
+            if (negativeKeys.Any(key =>
+                keyName.IndexOf(
+                    key,
+                    StringComparison.OrdinalIgnoreCase) >= 0))
             {
-                if (keyName.Contains(key))
-                {
-                    return 0;
-                }
+                return 0;
             }
-            foreach (string key in positiveKeys)
+
+            if (positiveKeys.Any(key =>
+                keyName.IndexOf(
+                    key,
+                    StringComparison.OrdinalIgnoreCase) >= 0))
             {
-                if (keyName.Contains(key))
-                {
-                    return 1;
-                }
+                return 1;
             }
-            return 0;
+
+            throw new ArgumentException(
+                $"Unknown configuration polarity: {keyName}");
         }
 
         private uint GetDisableValue(string keyName)

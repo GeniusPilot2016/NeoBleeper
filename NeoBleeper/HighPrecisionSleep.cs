@@ -21,8 +21,16 @@ namespace NeoBleeper
         // Single shared timer for all sleep requests
         private static readonly MultimediaTimer _sharedTimer;
         private static readonly object _sync = new();
-        // dueTime (ms since epoch) -> list of waiters (ManualResetEventSlim or TaskCompletionSource<bool>)
+        // dueTime (ms since epoch) -> synchronous or asynchronous waiters
         private static readonly SortedList<long, List<object>> _schedule = new();
+
+        private sealed class AsyncWaiter
+        {
+            public TaskCompletionSource<bool> Completion { get; } =
+                new(TaskCreationOptions.RunContinuationsAsynchronously);
+            public CancellationToken Token { get; init; }
+            public CancellationTokenRegistration Registration { get; set; }
+        }
 
         static HighPrecisionSleep()
         {
@@ -60,8 +68,8 @@ namespace NeoBleeper
                         {
                             if (waiter is ManualResetEventSlim mre)
                                 mre.Set();
-                            else if (waiter is TaskCompletionSource<bool> tcs)
-                                tcs.TrySetResult(true);
+                            else if (waiter is AsyncWaiter asyncWaiter && asyncWaiter.Completion.TrySetResult(true))
+                                DisposeRegistrationWhenComplete(asyncWaiter);
                         }
                         catch
                         {
@@ -83,7 +91,7 @@ namespace NeoBleeper
         {
             if (milliseconds <= 0) return;
 
-            var mre = new ManualResetEventSlim(false);
+            using var mre = new ManualResetEventSlim(false);
             long due = DateTime.UtcNow.Ticks / TimeSpan.TicksPerMillisecond + milliseconds;
 
             lock (_sync)
@@ -102,13 +110,14 @@ namespace NeoBleeper
 
         public static Task SleepAsync(int milliseconds, CancellationToken token = default)
         {
+            if (token.IsCancellationRequested)
+                return Task.FromCanceled(token);
             if (milliseconds <= 0) return Task.CompletedTask;
-            var tcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
 
+            var waiter = new AsyncWaiter { Token = token };
             try
             {
                 token.ThrowIfCancellationRequested();
-                // Non-blocking wait using TaskCompletionSource to allow async/await usage
                 long due = DateTime.UtcNow.Ticks / TimeSpan.TicksPerMillisecond + milliseconds;
 
                 lock (_sync)
@@ -118,44 +127,71 @@ namespace NeoBleeper
                         list = new List<object>();
                         _schedule.Add(due, list);
                     }
-                    list.Add(tcs);
+                    list.Add(waiter);
+                }
+
+                if (token.CanBeCanceled)
+                {
+                    waiter.Registration = token.Register(() => CancelWaiter(waiter));
+                    DisposeRegistrationWhenComplete(waiter);
                 }
             }
             catch (OperationCanceledException)
             {
-                tcs.SetCanceled();
+                waiter.Completion.TrySetCanceled(token);
             }
             catch (Exception ex)
             {
-                tcs.SetException(ex);
+                waiter.Completion.TrySetException(ex);
             }
-            return tcs.Task;
+            return waiter.Completion.Task;
+        }
+
+        private static void CancelWaiter(AsyncWaiter waiter)
+        {
+            lock (_sync)
+            {
+                for (int i = 0; i < _schedule.Count; i++)
+                {
+                    List<object> waiters = _schedule.Values[i];
+                    if (!waiters.Remove(waiter))
+                        continue;
+
+                    if (waiters.Count == 0)
+                        _schedule.RemoveAt(i);
+                    break;
+                }
+            }
+
+            waiter.Completion.TrySetCanceled(waiter.Token);
+        }
+
+        private static void DisposeRegistrationWhenComplete(AsyncWaiter waiter)
+        {
+            _ = waiter.Completion.Task.ContinueWith(
+                _ => waiter.Registration.Dispose(),
+                CancellationToken.None,
+                TaskContinuationOptions.ExecuteSynchronously,
+                TaskScheduler.Default);
         }
 
         public static void Shutdown()
         {
+            List<object> waiters;
             lock (_sync)
             {
-                foreach (var kv in _schedule)
-                {
-                    foreach (var waiter in kv.Value)
-                    {
-                        try
-                        {
-                            if (waiter is ManualResetEventSlim mre)
-                                mre.Set();
-                            else if (waiter is TaskCompletionSource<bool> tcs)
-                                tcs.TrySetResult(true);
-                        }
-                        catch
-                        {
-                            // mute
-                        }
-                    }
-                }
+                waiters = _schedule.Values.SelectMany(items => items).ToList();
+                _schedule.Clear();
                 _sharedTimer?.Stop();
                 _sharedTimer?.Dispose();
-                _schedule.Clear();
+            }
+
+            foreach (object waiter in waiters)
+            {
+                if (waiter is ManualResetEventSlim mre)
+                    mre.Set();
+                else if (waiter is AsyncWaiter asyncWaiter && asyncWaiter.Completion.TrySetResult(true))
+                    DisposeRegistrationWhenComplete(asyncWaiter);
             }
         }
     }
