@@ -748,7 +748,7 @@ namespace NeoBleeper
                             {
                                 if (Regex.IsMatch(identifier, affectedAMDChipsetPattern, RegexOptions.IgnoreCase))
                                 {
-                                    string chipset = Regex.Match(identifier, affectedIntelChipsetPattern, RegexOptions.IgnoreCase).Value;
+                                    string chipset = Regex.Match(identifier, affectedAMDChipsetPattern, RegexOptions.IgnoreCase).Value;
                                     string localizedAffectedMessage = Resources.StatusCheckingChipsetForSystemSpeakerIssues.Replace("{chipset}", chipset);
                                     Program.splashScreen.UpdateStatus(localizedAffectedMessage, 5);
                                     Program.isAffectedChipsetChecked = true; // Mark that the check has been performed
@@ -776,62 +776,186 @@ namespace NeoBleeper
             }
 
             /// <summary>
-            /// Attempts to restore functionality of the system speaker on affected chipsets by simulating a sleep and
-            /// wake-up sequence.
+            /// Attempts to restore PIT counter 2 functionality on chipsets
+            /// affected by system speaker issues.
             /// </summary>
-            /// <remarks>This method is intended for use on non-ARM64 systems where the system speaker
-            /// may become unresponsive due to known hardware issues. It has no effect on systems that are not affected.
-            /// The method is thread-safe and will not block indefinitely if the speaker is currently being reset by
-            /// another process.</remarks>
-            public static void AwakeSystemSpeakerIfNeeded() // Attempt to fix system speaker in some systems by simulating sleep and wake up
+            /// <remarks>
+            /// Reinitializes PIT counter 2, retriggers GATE2, and verifies
+            /// that OUT2 generates a periodic signal.
+            ///
+            /// This method does not perform an actual sleep/resume cycle
+            /// or modify chipset-level clock gating registers.
+            /// </remarks>
+            public static void AwakeSystemSpeakerIfNeeded()
             {
-                if (!ProgramPrecheck.IsARM64())
+                if (ProgramPrecheck.IsARM64())
+                    return;
+
+                if (!TemporarySettings.EligibilityOfCreateBeepFromSystemSpeaker
+                    .isChipsetAffectedFromSystemSpeakerIssues)
+                    return;
+
+                const short PORT_PIT_CH2 = 0x42;
+                const short PORT_PIT_MODE = 0x43;
+                const short PORT_PPI_B = 0x61;
+
+                const byte GATE2 = 0x01;
+                const byte SPEAKER_EN = 0x02;
+                const byte OUT2 = 0x20;
+
+                bool acquired = false;
+                bool stateSaved = false;
+                byte originalState = 0;
+
+                try
                 {
-                    if (TemporarySettings.EligibilityOfCreateBeepFromSystemSpeaker.isChipsetAffectedFromSystemSpeakerIssues)
+                    try
                     {
-                        bool acquired = false;
-                        // Try to acquire the mutex with a timeout to avoid indefinite blocking
-                        acquired = SystemSpeakerMutex.WaitOne(TimeSpan.FromSeconds(5));
-                        if (!acquired)
-                        {
-                            // Handle the case where the mutex could not be acquired
-                            return;
-                        }
-                        try
-                        {
-                            Program.splashScreen.UpdateStatus(Resources.StatusWakingUpSystemSpeaker);
-                            byte originalState = ReadPortByte(0x61);
+                        acquired = SystemSpeakerMutex.WaitOne(
+                            TimeSpan.FromSeconds(5));
+                    }
+                    catch (AbandonedMutexException)
+                    {
+                        acquired = true;
+                    }
 
-                            // 1.
-                            WritePortByte(0x61, (byte)(originalState & 0xFC));
-                            Program.splashScreen.ResponsiveWait(20);
+                    if (!acquired)
+                        return;
 
-                            // 2.
-                            WritePortByte(0x43, 0xB0);
-                            WritePortByte(0x42, 0x00);
-                            WritePortByte(0x42, 0x00);
-                            Program.splashScreen.ResponsiveWait(20);
+                    Program.splashScreen.UpdateStatus(
+                        Resources.StatusWakingUpSystemSpeaker);
 
-                            // 3.
-                            WritePortByte(0x61, (byte)(originalState | 0x01));
-                            Program.splashScreen.ResponsiveWait(50);
-                            WritePortByte(0x61, (byte)(originalState & 0xFC));
-                            Program.splashScreen.ResponsiveWait(50);
+                    originalState = ReadPortByte(PORT_PPI_B);
+                    stateSaved = true;
 
-                            // 4.
-                            WritePortByte(0x61, originalState);
-                        }
-                        catch (Exception ex)
+                    // Modify only the speaker control bits.
+                    void SetSpeakerControl(byte value)
+                    {
+                        byte current = ReadPortByte(PORT_PPI_B);
+
+                        WritePortByte(PORT_PPI_B,
+                            (byte)((current & 0xFC) | (value & 0x03)));
+                    }
+
+                    // Program counter 2 with a 16-bit divisor.
+                    void ProgramCounter2(byte mode, ushort divisor)
+                    {
+                        WritePortByte(PORT_PIT_MODE, mode);
+                        WritePortByte(PORT_PIT_CH2, (byte)(divisor & 0xFF));
+                        WritePortByte(PORT_PIT_CH2, (byte)(divisor >> 8));
+                    }
+
+                    bool restored = false;
+
+                    for (int attempt = 0; attempt < 3 && !restored; attempt++)
+                    {
+                        // 1. Disable the speaker and lower GATE2.
+                        SetSpeakerControl(0);
+                        Program.splashScreen.ResponsiveWait(20);
+
+                        // 2. Force mode 0 and load the maximum count.
+                        // A divisor of zero represents 65536.
+                        ProgramCounter2(0xB0, 0x0000);
+
+                        // 3. Raise GATE2 without enabling the speaker.
+                        SetSpeakerControl(GATE2);
+
+                        // 65536 ticks require approximately 54.925 ms.
+                        // Allow sufficient time to reach terminal count.
+                        Program.splashScreen.ResponsiveWait(70);
+
+                        // 4. Lower GATE2 again.
+                        SetSpeakerControl(0);
+                        Program.splashScreen.ResponsiveWait(10);
+
+                        // 5. Reinitialize in mode 3 (square-wave generator).
+                        // Divisor 11932 produces approximately 100 Hz.
+                        ProgramCounter2(0xB6, 11932);
+
+                        // 6. Trigger the square-wave generator silently.
+                        SetSpeakerControl(GATE2);
+
+                        // 7. Verify that OUT2 actually changes state.
+                        bool observedHigh = false;
+                        bool observedLow = false;
+                        int transitions = 0;
+
+                        byte previous =
+                            (byte)(ReadPortByte(PORT_PPI_B) & OUT2);
+
+                        var timer = System.Diagnostics.Stopwatch.StartNew();
+
+                        while (timer.ElapsedMilliseconds < 50)
                         {
-                            Program.splashScreen.UpdateStatus(Resources.StatusErrorWakingUpSystemSpeaker + ex.Message);
-                        }
-                        finally
-                        {
-                            if (acquired)
+                            byte current =
+                                (byte)(ReadPortByte(PORT_PPI_B) & OUT2);
+
+                            if (current != 0)
+                                observedHigh = true;
+                            else
+                                observedLow = true;
+
+                            if (current != previous)
+                                transitions++;
+
+                            previous = current;
+
+                            if (observedHigh &&
+                                observedLow &&
+                                transitions >= 4)
                             {
-                                SystemSpeakerMutex.ReleaseMutex();
+                                restored = true;
+                                break;
                             }
+
+                            Thread.SpinWait(32);
                         }
+
+                        // Stop the test signal.
+                        SetSpeakerControl(0);
+                    }
+
+                    if (!restored)
+                    {
+                        throw new InvalidOperationException(
+                            "PIT counter 2 remains unresponsive. " +
+                            "No sustained OUT2 oscillation was detected.");
+                    }
+
+                    // Leave PIT counter 2 configured in its normal
+                    // speaker operating mode, with a ~1000 Hz divisor.
+                    ProgramCounter2(0xB6, 1193);
+                }
+                catch (Exception ex)
+                {
+                    Program.splashScreen.UpdateStatus(
+                        Resources.StatusErrorWakingUpSystemSpeaker +
+                        ex.Message);
+                }
+                finally
+                {
+                    try
+                    {
+                        if (stateSaved)
+                        {
+                            // Restore only the original control bits.
+                            byte current = ReadPortByte(PORT_PPI_B);
+
+                            WritePortByte(PORT_PPI_B,
+                                (byte)((current & 0xFC) |
+                                       (originalState & 0x03)));
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Program.splashScreen.UpdateStatus(
+                            Resources.StatusErrorWakingUpSystemSpeaker +
+                            ex.Message);
+                    }
+                    finally
+                    {
+                        if (acquired)
+                            SystemSpeakerMutex.ReleaseMutex();
                     }
                 }
             }

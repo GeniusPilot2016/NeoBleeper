@@ -75,7 +75,7 @@ namespace NeoBleeper
 
                     // Step 4: Number of tracks (should be at least 1)
                     ushort trackCount = BitConverter.ToUInt16(br.ReadBytes(2).Reverse().ToArray(), 0);
-                    if (trackCount < 1 || trackCount > MaximumTrackCount)
+                    if (trackCount < 1 || trackCount > MaximumTrackCount || (formatType == 0 && trackCount != 1))
                         return false;
 
                     // Step 5: Ticks per quarter note (should be positive)
@@ -106,11 +106,13 @@ namespace NeoBleeper
 
                         byte lastCommand = 0;
                         byte lastChannel = 0;
+                        bool endOfTrackFound = false;
 
                         while (br.BaseStream.Position < trackEndPosition)
                         {
                             // Read delta time (variable-length quantity)
-                            if (!ReadVariableLengthQuantity(br, out _))
+                            if (!ReadVariableLengthQuantity(br, out _, trackEndPosition) ||
+                                br.BaseStream.Position >= trackEndPosition)
                                 return false;
 
                             // Read event type
@@ -119,17 +121,25 @@ namespace NeoBleeper
                             {
                                 if (eventType == 0xFF) // Meta event
                                 {
+                                    if (br.BaseStream.Position >= trackEndPosition)
+                                        return false;
                                     byte metaType = br.ReadByte();
-                                    if (!ReadVariableLengthQuantity(br, out int metaLength))
+                                    if (!ReadVariableLengthQuantity(br, out int metaLength, trackEndPosition))
                                         return false;
                                     if (metaLength < 0 || br.BaseStream.Position + metaLength > trackEndPosition)
                                         return false;
 
                                     br.BaseStream.Seek(metaLength, SeekOrigin.Current); // Skip meta event data
+                                    if (metaType == 0x2F)
+                                    {
+                                        if (metaLength != 0 || br.BaseStream.Position != trackEndPosition)
+                                            return false;
+                                        endOfTrackFound = true;
+                                    }
                                 }
                                 else if (eventType == 0xF0 || eventType == 0xF7) // SysEx event
                                 {
-                                    if (!ReadVariableLengthQuantity(br, out int sysExLength))
+                                    if (!ReadVariableLengthQuantity(br, out int sysExLength, trackEndPosition))
                                         return false;
                                     if (sysExLength < 0 || br.BaseStream.Position + sysExLength > trackEndPosition)
                                         return false;
@@ -175,13 +185,24 @@ namespace NeoBleeper
                                     case 0x80: // Note Off
                                     case 0x90: // Note On
                                     case 0xA0: // Polyphonic Key Pressure
+                                        if (!ReadChannelDataByte(br, trackEndPosition) ||
+                                            !ReadChannelDataByte(br, trackEndPosition))
+                                            return false;
+                                        break;
                                     case 0xB0: // Control Change
+                                        if (!ReadChannelDataByte(br, trackEndPosition) ||
+                                            !ReadChannelDataByte(br, trackEndPosition))
+                                            return false;
+                                        break;
                                     case 0xE0: // Pitch Bend
-                                        br.BaseStream.Seek(2, SeekOrigin.Current); // Skip 2 data bytes
+                                        if (!ReadChannelDataByte(br, trackEndPosition) ||
+                                            !ReadChannelDataByte(br, trackEndPosition))
+                                            return false;
                                         break;
                                     case 0xC0: // Program Change
                                     case 0xD0: // Channel Pressure
-                                        br.BaseStream.Seek(1, SeekOrigin.Current); // Skip 1 data byte
+                                        if (!ReadChannelDataByte(br, trackEndPosition))
+                                            return false;
                                         break;
                                     default:
                                         return false; // Unknown MIDI event
@@ -193,9 +214,7 @@ namespace NeoBleeper
                         if (br.BaseStream.Position != trackEndPosition)
                             return false;
 
-                        // Ensure track ends with "End of Track" meta event
-                        br.BaseStream.Seek(-3, SeekOrigin.Current); // Go back to the last 3 bytes
-                        if (br.ReadByte() != 0xFF || br.ReadByte() != 0x2F || br.ReadByte() != 0x00)
+                        if (!endOfTrackFound || br.BaseStream.Position != trackEndPosition)
                             return false;
                     }
 
@@ -221,11 +240,22 @@ namespace NeoBleeper
         /// if successful; otherwise, the value is undefined.</param>
         /// <returns>true if a valid variable-length quantity was read; otherwise, false if the data is not a valid VLQ (for
         /// example, if it exceeds the maximum supported length).</returns>
-        private static bool ReadVariableLengthQuantity(BinaryReader br, out int value)
+        private static bool ReadChannelDataByte(BinaryReader br, long trackEndPosition)
+        {
+            if (br.BaseStream.Position >= trackEndPosition)
+                return false;
+
+            return br.ReadByte() < 0x80;
+        }
+
+        private static bool ReadVariableLengthQuantity(BinaryReader br, out int value, long endPosition)
         {
             value = 0;
             for (int i = 0; i < 4; i++) // Max 4 bytes for VLQ
             {
+                if (br.BaseStream.Position >= endPosition)
+                    return false;
+
                 byte b = br.ReadByte();
                 value = (value << 7) | (b & 0x7F);
                 if ((b & 0x80) == 0) // Last byte of VLQ

@@ -363,7 +363,7 @@ namespace NeoBleeper
 
         // Class-level variables for controlling playback
         private CancellationTokenSource _cancellationTokenSource;
-        private List<(long Time, HashSet<int> ActiveNotes)> _frames;
+        private List<(long Time, HashSet<(int Channel, int NoteNumber)> ActiveNotes)> _frames;
         private double _ticksToMs;
         private int _currentFrameIndex = 0;
         private bool _isPlaying = false;
@@ -980,7 +980,6 @@ namespace NeoBleeper
 
         private bool lyricsEnabled = false;
         private bool sysExEmulatorEnabled = false;
-        private Dictionary<int, int> _noteChannels = new Dictionary<int, int>();
         private List<(long time, int tempo)> _tempoEvents;
         private int _ticksPerQuarterNote;
         private Dictionary<long, List<MetaEvent>> _metaEventsByTime = new Dictionary<long, List<MetaEvent>>();
@@ -1129,12 +1128,11 @@ namespace NeoBleeper
                 MidiFile localMidiFile = null;
                 int localTicksPerQuarterNote = 500;
                 var localTempoEvents = new List<(long time, int tempo)>();
-                var localNoteChannels = new Dictionary<int, int>();
                 var localChannelsWithNotes = new HashSet<int>();
                 var localEventsByTime = new Dictionary<long, List<MidiEvent>>();
                 var localMetaDict = new Dictionary<long, List<MetaEvent>>();
                 var localSysExDict = new Dictionary<long, List<byte[]>>();
-                var localFrames = new List<(long Time, HashSet<int> ActiveNotes)>();
+                var localFrames = new List<(long Time, HashSet<(int Channel, int NoteNumber)> ActiveNotes)>();
                 var localRearticulatedNotes = new HashSet<(int NoteNumber, long Time)>();
                 int localLyricsCount = 0;
                 int localSysExCount = 0;
@@ -1193,28 +1191,12 @@ namespace NeoBleeper
                             {
                                 var noteEvent = (NoteOnEvent)midiEvent;
                                 allEvents.Add((noteEvent.AbsoluteTime, noteEvent.NoteNumber, noteEvent.Velocity > 0, noteEvent.Channel));
-                                // Channel 10 is percussion and must not own the channel mapping
-                                // used to filter persistent melodic notes. In BPKM.mid, melodic
-                                // B2 (note 35, channel 1) and bass drum (note 35, channel 10) share
-                                // the same note number. Letting channel 10 overwrite this entry
-                                // causes the melodic B2 to be filtered out while labels still show it.
-                                if (noteEvent.Channel != 10)
-                                {
-                                    localNoteChannels[noteEvent.NoteNumber] = noteEvent.Channel;
-                                }
                                 localChannelsWithNotes.Add(noteEvent.Channel);
                             }
                             else if (midiEvent.CommandCode == MidiCommandCode.NoteOff)
                             {
                                 var noteEvent = (NoteEvent)midiEvent;
                                 allEvents.Add((noteEvent.AbsoluteTime, noteEvent.NoteNumber, false, noteEvent.Channel));
-                                // Do not let a channel-10 NoteOff establish ownership for a
-                                // melodic note number either.
-                                if (noteEvent.Channel != 10 &&
-                                    !localNoteChannels.ContainsKey(noteEvent.NoteNumber))
-                                {
-                                    localNoteChannels[noteEvent.NoteNumber] = noteEvent.Channel;
-                                }
                                 localChannelsWithNotes.Add(noteEvent.Channel);
                             }
                             else if (midiEvent is SysexEvent sysexEvent)
@@ -1302,18 +1284,12 @@ namespace NeoBleeper
                     }
 
                     SafeUpdateProgressBar(60, Resources.TextFramesAreBeingCreated, loadToken);
-                    HashSet<int> currentlyActiveNotes = new HashSet<int>();
+                    HashSet<(int Channel, int NoteNumber)> currentlyActiveNotes = new HashSet<(int Channel, int NoteNumber)>();
                     int totalTimePoints = timePoints.Count;
 
-                    // System-speaker audio frames contain melody only. Percussion is
-                    // handled separately from the real channel-10 NoteOn events in
-                    // ProcessCurrentFrame().
-                    //
-                    // Keeping channel-10 notes in this note-number-only HashSet is
-                    // incorrect: a percussion NoteOff can remove a held melodic note
-                    // with the same MIDI note number. That makes the following frame
-                    // appear silent only in PC-speaker mode, while MIDI output remains
-                    // correct because MIDI output processes channel-aware events.
+                    // System-speaker frames retain channel identity so overlapping notes
+                    // at the same pitch can be filtered and released independently. Percussion
+                    // events are still handled separately in ProcessCurrentFrame().
 
                     // allEvents is sorted by time and timePoints is sorted, so one forward
                     // cursor replaces the previous per-time-point full scan (O(n^2)).
@@ -1329,18 +1305,17 @@ namespace NeoBleeper
                         {
                             var evt = allEvents[eventCursor++];
 
-                            // Channel 10 is percussion and must never participate in
-                            // the persistent melodic ActiveNotes state.
                             if (evt.Channel == 10)
                                 continue;
 
+                            var channelNote = (evt.Channel, evt.NoteNumber);
                             if (evt.IsNoteOn)
-                                currentlyActiveNotes.Add(evt.NoteNumber);
+                                currentlyActiveNotes.Add(channelNote);
                             else
-                                currentlyActiveNotes.Remove(evt.NoteNumber);
+                                currentlyActiveNotes.Remove(channelNote);
                         }
 
-                        localFrames.Add((time, new HashSet<int>(currentlyActiveNotes)));
+                        localFrames.Add((time, new HashSet<(int Channel, int NoteNumber)>(currentlyActiveNotes)));
 
                         if (i % Math.Max(1, totalTimePoints / 20) == 0)
                         {
@@ -1404,7 +1379,6 @@ namespace NeoBleeper
                 _midiFile = localMidiFile;
                 _ticksPerQuarterNote = localTicksPerQuarterNote;
                 _tempoEvents = localTempoEvents;
-                _noteChannels = localNoteChannels;
                 _channelsWithNotes = localChannelsWithNotes;
                 _eventsByTime = localEventsByTime;
                 _metaEventsByTime = localMetaDict;
@@ -1464,7 +1438,7 @@ namespace NeoBleeper
                     panelLoading.Visible = false;
                     MessageForm.Show(this, $"{Resources.MessageMIDIFileLoadingError} {ex.Message}", string.Empty, MessageBoxButtons.OK, MessageBoxIcon.Error);
                 });
-                _frames = new List<(long Time, HashSet<int> ActiveNotes)>();
+                _frames = new List<(long Time, HashSet<(int Channel, int NoteNumber)> ActiveNotes)>();
                 Logger.Log($"Error loading MIDI file: {ex.Message}", Logger.LogTypes.Error);
             }
             finally
@@ -3018,20 +2992,16 @@ namespace NeoBleeper
         /// <returns>A task that represents the asynchronous operation of processing the current frame.</returns>
         private FrameAudioState GetFrameAudioState(
             long currentTime,
-            HashSet<int> activeNotes)
+            HashSet<(int Channel, int NoteNumber)> activeNotes)
         {
             HashSet<int> melody = new HashSet<int>();
 
             if (activeNotes != null)
             {
-                foreach (int note in activeNotes)
+                foreach (var (channel, note) in activeNotes)
                 {
-                    if (_noteChannels.TryGetValue(note, out int channel) &&
-                        channel != 10 &&
-                        _enabledChannels.Contains(channel))
-                    {
+                    if (channel != 10 && _enabledChannels.Contains(channel))
                         melody.Add(note);
-                    }
                 }
             }
 

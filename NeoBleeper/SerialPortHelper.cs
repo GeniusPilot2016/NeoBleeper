@@ -169,41 +169,36 @@ namespace NeoBleeper
                 long adjustedFrequency = (long)Math.Clamp(frequency, 1, 20000) * (1L << (octave - 2));
                 adjustedFrequency = Math.Clamp(adjustedFrequency, 1L, 20000L);
                 int RPM = (int)Math.Clamp(adjustedFrequency * 60L, 1L, 30000L);
-
+                CancellationTokenSource operationCts = null;
                 try
                 {
                     lock (_lockObject)
                     {
-                        if (_isMotorPlaying)
-                        {
-                            _motorCts?.Cancel();
-                        }
-
-                        _motorCts = new CancellationTokenSource();
+                        _motorCts?.Cancel();
+                        operationCts = new CancellationTokenSource();
+                        _motorCts = operationCts;
                         _isMotorPlaying = true;
                     }
 
                     SerialPort port = GetConnectedMicrocontroller();
+                    lock (_lockObject)
+                    {
+                        if (!ReferenceEquals(_motorCts, operationCts))
+                            return;
+                        port.WriteLine($"MOTOR:{RPM}");
+                    }
 
                     try
                     {
-                        port.WriteLine($"MOTOR:{RPM}");
+                        await HighPrecisionSleep.SleepAsync(duration, operationCts.Token);
                     }
-                    catch (TimeoutException)
+                    catch (OperationCanceledException)
                     {
-                        Logger.Log("Motor command write timed out.", Logger.LogTypes.Error);
-                        lock (_lockObject)
-                        {
-                            _isMotorPlaying = false;
-                        }
                         return;
                     }
 
-                    HighPrecisionSleep.Sleep(duration);
                     if (!nonStopping)
-                    {
-                        await StopMotorSound();
-                    }
+                        await StopMotorSound(operationCts);
                 }
                 catch (Exception ex)
                 {
@@ -214,8 +209,24 @@ namespace NeoBleeper
                     }
                     lock (_lockObject)
                     {
-                        _isMotorPlaying = false;
+                        if (ReferenceEquals(_motorCts, operationCts))
+                        {
+                            _isMotorPlaying = false;
+                            _motorCts = null;
+                        }
                     }
+                }
+                finally
+                {
+                    lock (_lockObject)
+                    {
+                        if (ReferenceEquals(_motorCts, operationCts))
+                        {
+                            _motorCts = null;
+                            _isMotorPlaying = false;
+                        }
+                    }
+                    operationCts?.Dispose();
                 }
             });
         }
@@ -243,41 +254,36 @@ namespace NeoBleeper
                 int octave = Math.Clamp(TemporarySettings.MicrocontrollerSettings.stepperMotorOctave, 1, 10);
                 long adjustedFrequency = (long)Math.Clamp(frequency, 1, 20000) * (1L << (octave - 2));
                 frequency = (int)Math.Clamp(adjustedFrequency, 1L, 20000L);
-
+                CancellationTokenSource operationCts = null;
                 try
                 {
                     lock (_lockObject)
                     {
-                        if (_isBuzzerPlaying)
-                        {
-                            _buzzerCts?.Cancel();
-                        }
-
-                        _buzzerCts = new CancellationTokenSource();
+                        _buzzerCts?.Cancel();
+                        operationCts = new CancellationTokenSource();
+                        _buzzerCts = operationCts;
                         _isBuzzerPlaying = true;
                     }
 
                     SerialPort port = GetConnectedMicrocontroller();
+                    lock (_lockObject)
+                    {
+                        if (!ReferenceEquals(_buzzerCts, operationCts))
+                            return;
+                        port.WriteLine($"BUZZER:{frequency}");
+                    }
 
                     try
                     {
-                        port.WriteLine($"BUZZER:{frequency}");
+                        await HighPrecisionSleep.SleepAsync(duration, operationCts.Token);
                     }
-                    catch (TimeoutException)
+                    catch (OperationCanceledException)
                     {
-                        Logger.Log("Buzzer command write timed out.", Logger.LogTypes.Error);
-                        lock (_lockObject)
-                        {
-                            _isBuzzerPlaying = false;
-                        }
                         return;
                     }
 
-                    HighPrecisionSleep.Sleep(duration);
                     if (!nonStopping)
-                    {
-                        await StopBuzzerSound();
-                    }
+                        await StopBuzzerSound(operationCts);
                 }
                 catch (Exception ex)
                 {
@@ -288,8 +294,24 @@ namespace NeoBleeper
                     }
                     lock (_lockObject)
                     {
-                        _isBuzzerPlaying = false;
+                        if (ReferenceEquals(_buzzerCts, operationCts))
+                        {
+                            _isBuzzerPlaying = false;
+                            _buzzerCts = null;
+                        }
                     }
+                }
+                finally
+                {
+                    lock (_lockObject)
+                    {
+                        if (ReferenceEquals(_buzzerCts, operationCts))
+                        {
+                            _buzzerCts = null;
+                            _isBuzzerPlaying = false;
+                        }
+                    }
+                    operationCts?.Dispose();
                 }
             });
         }
@@ -301,7 +323,9 @@ namespace NeoBleeper
         /// microcontroller is unavailable or an error occurs during the stop operation, the method logs the error and
         /// may disable further microcontroller usage. This method is thread-safe.</remarks>
         /// <returns>A task that represents the asynchronous stop operation.</returns>
-        public static async Task StopMotorSound()
+        public static Task StopMotorSound() => StopMotorSound(null);
+
+        private static async Task StopMotorSound(CancellationTokenSource expectedOperation)
         {
             await Task.Run(() =>
             {
@@ -309,20 +333,22 @@ namespace NeoBleeper
                 {
                     lock (_lockObject)
                     {
-                        if (!_isMotorPlaying) return;
-
-                        _motorCts?.Cancel();
-                        _isMotorPlaying = false;
+                        if (!_isMotorPlaying ||
+                            (expectedOperation != null && !ReferenceEquals(_motorCts, expectedOperation)))
+                            return;
                     }
 
                     SerialPort port = GetConnectedMicrocontroller();
-                    try
+                    lock (_lockObject)
                     {
+                        if (!_isMotorPlaying ||
+                            (expectedOperation != null && !ReferenceEquals(_motorCts, expectedOperation)))
+                            return;
+
+                        _motorCts?.Cancel();
+                        _motorCts = null;
+                        _isMotorPlaying = false;
                         port.WriteLine("STOP:MOTOR");
-                    }
-                    catch (TimeoutException)
-                    {
-                        Logger.Log("Motor stopping command timed out.", Logger.LogTypes.Error);
                     }
                 }
                 catch (Exception ex)
@@ -343,7 +369,9 @@ namespace NeoBleeper
         /// method logs the error and may disable further microcontroller usage. This method has no effect if the buzzer
         /// is not currently playing.</remarks>
         /// <returns>A task that represents the asynchronous operation of stopping the buzzer sound.</returns>
-        public static async Task StopBuzzerSound()
+        public static Task StopBuzzerSound() => StopBuzzerSound(null);
+
+        private static async Task StopBuzzerSound(CancellationTokenSource expectedOperation)
         {
             await Task.Run(() =>
             {
@@ -351,20 +379,22 @@ namespace NeoBleeper
                 {
                     lock (_lockObject)
                     {
-                        if (!_isBuzzerPlaying) return;
-
-                        _buzzerCts?.Cancel();
-                        _isBuzzerPlaying = false;
+                        if (!_isBuzzerPlaying ||
+                            (expectedOperation != null && !ReferenceEquals(_buzzerCts, expectedOperation)))
+                            return;
                     }
 
                     SerialPort port = GetConnectedMicrocontroller();
-                    try
+                    lock (_lockObject)
                     {
+                        if (!_isBuzzerPlaying ||
+                            (expectedOperation != null && !ReferenceEquals(_buzzerCts, expectedOperation)))
+                            return;
+
+                        _buzzerCts?.Cancel();
+                        _buzzerCts = null;
+                        _isBuzzerPlaying = false;
                         port.WriteLine("STOP:BUZZER");
-                    }
-                    catch (TimeoutException)
-                    {
-                        Logger.Log("Buzzer stopping command timed out.", Logger.LogTypes.Error);
                     }
                 }
                 catch (Exception ex)
