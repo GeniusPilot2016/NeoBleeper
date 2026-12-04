@@ -49,6 +49,8 @@ namespace NeoBleeper
         private double[] playbackBeatCache = Array.Empty<double>();
         private int pendingPlaybackSelectionIndex = -1;
         private bool playbackSelectionUpdatePending = false;
+        private long playbackSelectionUpdateGeneration;
+        private long playbackGeneration;
         public event EventHandler MusicStopped;
         public event EventHandler NotesChanged;
         private int lastNotesCount = 0;
@@ -90,13 +92,13 @@ namespace NeoBleeper
         }
         private bool keyPressed = false;
         int[] keyCharNum;
-        public static class Variables
-        {
-            public static int octave = 4;
-            public static int bpm = 140;
-            public static int alternatingNoteLength = 30;
-            public static double noteSilenceRatio = 0.5;
-            public static int timeSignature = 4;
+    public static class Variables
+    {
+        public static int octave = 4;
+        public static int bpm = 140;
+        public static int alternatingNoteLength = 30;
+        public static double noteSilenceRatio = 0.5;
+        public static int timeSignature = 4;
         }
         private bool isClosing = false;
         private const long MaximumProjectFileSizeBytes = 32 * 1024 * 1024;
@@ -792,7 +794,7 @@ namespace NeoBleeper
         private void RefreshMainWindowElementsColors(object sender, EventArgs e)
         {
             RefreshMainWindow();
-        }
+        } 
 
         public static class Line
         {
@@ -3318,8 +3320,20 @@ namespace NeoBleeper
         /// completes.</remarks>
         /// <param name="startIndex">The zero-based index of the note in the list from which playback should begin. Must be within the bounds of
         /// the note list.</param>
-        private async void PlayMusic(int startIndex)
+        private async void PlayMusic(int startIndex, long playbackSession)
         {
+            long session = playbackSession;
+            if (session != playbackGeneration)
+                return;
+
+            bool IsPlaybackActive()
+            {
+                return isMusicPlaying && playbackGeneration == session;
+            }
+
+            if (!IsPlaybackActive())
+                return;
+
             bool nonStopping = false;
             int currentNoteIndex = startIndex;
 
@@ -3347,8 +3361,11 @@ namespace NeoBleeper
                 // CalculateNoteDurationsAtPosition — never by a pre-rounded integer.
                 double cursorMs = 0.0;
 
-                while (listViewNotes.SelectedItems.Count > 0 && isMusicPlaying)
+                while (listViewNotes.SelectedItems.Count > 0 && isMusicPlaying && playbackGeneration == session)
                 {
+                    if (!isMusicPlaying || playbackGeneration != session)
+                        break;
+
                     string noteLengthStr = listViewNotes.Items[currentNoteIndex].SubItems[0].Text;
                     string modifierStr = listViewNotes.Items[currentNoteIndex].SubItems[5].Text;
                     string articulationStr = listViewNotes.Items[currentNoteIndex].SubItems[6].Text;
@@ -3433,7 +3450,10 @@ namespace NeoBleeper
                                     break;
                                 }
                             }
-                            await UpdateListViewSelection(currentNoteIndex);
+                            await UpdateListViewSelection(currentNoteIndex, session);
+                            if (!isMusicPlaying || playbackGeneration != session)
+                                break;
+
 
                             // Advance cursor to the next note's expected start time, which is where the global stopwatch currently is or slightly ahead. This effectively "resets" the timing and gives the next note a fresh start without accumulated drift.
                             cursorMs = nextCursorMs;
@@ -3447,7 +3467,11 @@ namespace NeoBleeper
                     HandleMidiOutput(noteSound_int, currentNoteIndex);
                     await HandleStandardNotePlayback(noteSound_int, totalRhythm_int, nonStopping, currentNoteIndex);
 
+                    if (!isMusicPlaying || playbackGeneration != session)
+                        break;
+
                     if (!nonStopping && silence_int > 0)
+
                     {
                         UpdateLabelVisible(false);
                         await HighPrecisionSleep.SleepAsync(silence_int);
@@ -3463,7 +3487,7 @@ namespace NeoBleeper
                     {
                         if (checkBox_loop.Checked)
                         {
-                            UpdateListViewSelection(startIndex);
+                            UpdateListViewSelection(startIndex, session);
                             currentNoteIndex = startIndex;
                         }
                         else
@@ -3475,7 +3499,7 @@ namespace NeoBleeper
                     }
                     else
                     {
-                        UpdateListViewSelection(currentNoteIndex);
+                        UpdateListViewSelection(currentNoteIndex, session);
                     }
                 }
 
@@ -3486,7 +3510,8 @@ namespace NeoBleeper
             }
             finally
             {
-                EnableDisableCommonControls(true);
+                if (!isMusicPlaying && !noteAlreadyPlaying)
+                    EnableDisableCommonControls(true);
             }
         }
 
@@ -3501,8 +3526,11 @@ namespace NeoBleeper
         /// selection is made.</remarks>
         /// <param name="index">The zero-based index of the item to select. Must be greater than or equal to 0 and less than the total
         /// number of items in the ListView.</param>
-        private Task UpdateListViewSelection(int index)
+        private Task UpdateListViewSelection(int index, long playbackSession = 0)
         {
+            if (playbackSession != 0 && playbackSession != playbackGeneration)
+                return Task.CompletedTask;
+
             if (index < 0 || index >= listViewNotes.Items.Count)
                 return Task.CompletedTask;
 
@@ -3530,7 +3558,7 @@ namespace NeoBleeper
                     {
                         try
                         {
-                            if (!isMusicPlaying)
+                            if (!isMusicPlaying || playbackGeneration != playbackSession)
                                 return;
 
                             int latestIndex = pendingPlaybackSelectionIndex;
@@ -3606,10 +3634,13 @@ namespace NeoBleeper
                     return; // Prevent multiple concurrent playbacks
                 }
                 isMusicPlaying = true;
+                playbackGeneration++;
+                long playbackSession = playbackGeneration;
+                pendingPlaybackSelectionIndex = -1;
                 listViewNotes.Items[0].Selected = true;
                 EnsureSpecificIndexVisible(0);
                 Logger.Log("Music is playing", Logger.LogTypes.Info);
-                PlayMusic(0);
+                PlayMusic(0, playbackSession);
             }
         }
 
@@ -3627,19 +3658,22 @@ namespace NeoBleeper
                     return; // Prevent multiple concurrent playbacks
                 }
                 isMusicPlaying = true;
+                playbackGeneration++;
+                long playbackSession = playbackGeneration;
+                pendingPlaybackSelectionIndex = -1;
                 if (listViewNotes.SelectedItems.Count < 1)
                 {
                     listViewNotes.Items[0].Selected = true;
                     EnsureSpecificIndexVisible(0);
                     Logger.Log("Music is playing", Logger.LogTypes.Info);
-                    PlayMusic(0);
+                    PlayMusic(0, playbackSession);
                 }
                 else
                 {
                     int index = listViewNotes.SelectedItems[0].Index;
                     EnsureSpecificIndexVisible(index);
                     Logger.Log("Music is playing", Logger.LogTypes.Info);
-                    PlayMusic(index);
+                    PlayMusic(index, playbackSession);
                 }
             }
         }
@@ -3704,6 +3738,10 @@ namespace NeoBleeper
                 return; // No music is playing, so nothing to stop
             }
             isMusicPlaying = false;
+            playbackGeneration++;
+            pendingPlaybackSelectionIndex = -1;
+            if (!noteAlreadyPlaying)
+                EnableDisableCommonControls(true);
             Logger.Log("Music stopped", Logger.LogTypes.Info);
             OnMusicStopped(EventArgs.Empty);
         }
@@ -4081,16 +4119,22 @@ namespace NeoBleeper
                 return;
             }
             StopPlaying();
-            EnableDisableCommonControls(false);
             if (listViewNotes.FocusedItem != null && listViewNotes.SelectedItems.Count > 0 &&
                 !noteAlreadyPlaying)
+            {
+                noteAlreadyPlaying = true;
+                EnableDisableCommonControls(false);
+            }
+
+            if (listViewNotes.FocusedItem != null && listViewNotes.SelectedItems.Count > 0 &&
+                noteAlreadyPlaying)
             {
                 try
                 {
                     string lengthNameStr = listViewNotes.SelectedItems[0].SubItems[0].Text.ToString();
                     string modifierStr = listViewNotes.SelectedItems[0].SubItems[5].Text.ToString();
                     string articulationStr = listViewNotes.SelectedItems[0].SubItems[6].Text.ToString();
-                    noteAlreadyPlaying = true; // Set the flag to indicate a note is playing
+                    // Preview state is set before entering this block so control status cannot race playback cleanup.
                     int baseLength = 0;
                     Variables.alternatingNoteLength = Convert.ToInt32(numericUpDown_alternating_notes.Value);
                     if (listViewNotes.SelectedItems.Count > 0)
@@ -4119,8 +4163,8 @@ namespace NeoBleeper
                 }
                 finally
                 {
+                    noteAlreadyPlaying = false;
                     EnableDisableCommonControls(true);
-                    noteAlreadyPlaying = false; // Reset the flag after playback is done
                 }
                 if (!(listViewNotes.SelectedItems == null) && listViewNotes.SelectedItems.Count > 0) // Multi-lingual compatible logging of selected line as English 
                 {
@@ -4399,7 +4443,7 @@ namespace NeoBleeper
             }
             else
             {
-                if (!isMusicPlaying)
+                if (!isMusicPlaying && !noteAlreadyPlaying)
                 {
                     EnableDisableCommonControls(false);
                 }
@@ -4407,7 +4451,7 @@ namespace NeoBleeper
                 {
                     StopAllNotesAfterPlaying();
                 }
-                if (!isMusicPlaying)
+                if (!isMusicPlaying && !noteAlreadyPlaying)
                 {
                     EnableDisableCommonControls(true);
                 }
