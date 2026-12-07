@@ -13,7 +13,6 @@ NeoBleeper is the world's first AI-enabled tune creation software using the syst
 [![Issues](https://img.shields.io/github/issues-raw/GeniusPilot2016/NeoBleeper?style=flat-square)](https://github.com/GeniusPilot2016/NeoBleeper/issues)
 [![PRs](https://img.shields.io/github/issues-pr/GeniusPilot2016/NeoBleeper?style=flat-square)](https://github.com/GeniusPilot2016/NeoBleeper/pulls)
 [![GitHub forks](https://img.shields.io/github/forks/GeniusPilot2016/NeoBleeper?style=social)](https://github.com/GeniusPilot2016/NeoBleeper/network/members)
-[![Release Candidate](https://img.shields.io/badge/status-release--candidate-orange?style=flat-square)](https://github.com/GeniusPilot2016/NeoBleeper)
 
 ![image](https://github.com/user-attachments/assets/efe2efff-f6b5-49d4-a0d7-424e47a997ce)
 
@@ -21,9 +20,9 @@ NeoBleeper is the world's first AI-enabled tune creation software using the syst
 
 [![Watch the video](https://img.youtube.com/vi/izg5NYQzuuM/maxresdefault.jpg)](https://youtube.com/shorts/izg5NYQzuuM?si=pmTgzoNnz_i_96gM)
 
-## 🚧 Status
+## ✅ Status
 
-This project is in the **release candidate** stage. It is still being refined, so please share feedback to help improve future releases.
+NeoBleeper has officially reached its **stable release** and is ready for regular use. Development continues, and feedback is always welcome to help improve future releases.
 
 ## ✨ Features
 
@@ -139,7 +138,7 @@ You can run NeoBleeper easily without compiling by using the pre-built executabl
    - Visit the [Releases](https://github.com/GeniusPilot2016/NeoBleeper/releases) page on GitHub.
 
 2. **Download the Zip File**
-   - Find the latest release, then download the zip file (for example: `neobleeper-1.0.0-rc-x64.zip` or similar, depending on your system).
+   - Find the latest stable release, then download the zip file (for example: `neobleeper-1.0.0-x64.zip` or similar, depending on your system).
 
 3. **Extract the Zip File**
    - Right-click the downloaded zip file and choose "Extract All..." (on Windows), or use your preferred zip extractor.
