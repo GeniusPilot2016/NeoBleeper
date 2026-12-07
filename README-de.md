@@ -15,7 +15,6 @@ NeoBleeper ist die weltweit erste KI-gestützte Software zur Musikproduktion, di
 [![Issues](https://img.shields.io/github/issues-raw/GeniusPilot2016/NeoBleeper?style=flat-square)](https://github.com/GeniusPilot2016/NeoBleeper/issues)
 [![PRs](https://img.shields.io/github/issues-pr/GeniusPilot2016/NeoBleeper?style=flat-square)](https://github.com/GeniusPilot2016/NeoBleeper/pulls)
 [![GitHub forks](https://img.shields.io/github/forks/GeniusPilot2016/NeoBleeper?style=social)](https://github.com/GeniusPilot2016/NeoBleeper/network/members)
-[![Release Candidate](https://img.shields.io/badge/status-release--candidate-orange?style=flat-square)](https://github.com/GeniusPilot2016/NeoBleeper)
 
 ![image](https://github.com/user-attachments/assets/5831942b-be33-4b7d-8dce-4aca21dc7b33)
 
@@ -23,9 +22,9 @@ NeoBleeper ist die weltweit erste KI-gestützte Software zur Musikproduktion, di
 
 [![Video ansehen](https://img.youtube.com/vi/izg5NYQzuuM/maxresdefault.jpg)](https://youtube.com/shorts/izg5NYQzuuM?si=pmTgzoNnz_i_96gM)
 
-## 🚧 Status
+## ✅ Status
 
-Dieses Projekt befindet sich in der **Release-Candidate-Phase** und wird weiterhin verfeinert. Bitte teilen Sie uns Ihr Feedback mit, damit wir zukünftige Versionen verbessern können.
+NeoBleeper ist offiziell als **stabile Version** verfügbar und für den täglichen Einsatz bereit. Die Entwicklung geht weiter, und Ihr Feedback ist jederzeit willkommen, um zukünftige Versionen zu verbessern.
 
 ## ✨ Funktionen
 
@@ -153,7 +152,7 @@ Sie können NeoBleeper ganz einfach ohne Kompilierung ausführen, indem Sie die 
 
 2. **ZIP-Datei herunterladen**
 
-- Suchen Sie die neueste Version und laden Sie die ZIP-Datei herunter (z. B. `neobleeper-1.0.0-rc-x64.zip` oder ähnlich, je nach System).
+- Suchen Sie die neueste stabile Version und laden Sie die ZIP-Datei herunter (z. B. `neobleeper-1.0.0-x64.zip` oder ähnlich, je nach System).
 
 3. **ZIP-Datei entpacken**
 
