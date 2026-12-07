@@ -15,16 +15,15 @@ NeoBleeper est le premier logiciel de création musicale au monde utilisant l'IA
 [![Issues](https://img.shields.io/github/issues-raw/GeniusPilot2016/NeoBleeper?style=flat-square)](https://github.com/GeniusPilot2016/NeoBleeper/issues)
 [![PRs](https://img.shields.io/github/issues-pr/GeniusPilot2016/NeoBleeper?style=flat-square)](https://github.com/GeniusPilot2016/NeoBleeper/pulls)
 [![GitHub forks](https://img.shields.io/github/forks/GeniusPilot2016/NeoBleeper?style=social)](https://github.com/GeniusPilot2016/NeoBleeper/network/members)
-[![Release Candidate](https://img.shields.io/badge/status-release--candidate-orange?style=flat-square)](https://github.com/GeniusPilot2016/NeoBleeper)
 
 ![image](https://github.com/user-attachments/assets/ca20c31b-ec90-414c-8dba-6ca7677e6f60)
 
 ## Vidéo
 [![Regardez la vidéo](https://img.youtube.com/vi/izg5NYQzuuM/maxresdefault.jpg)](https://youtube.com/shorts/izg5NYQzuuM?si=pmTgzoNnz_i_96gM)
 
-## 🚧 Statut
+## ✅ Statut
 
-Ce projet est au stade de **version candidate** et continue d'être peaufiné. N'hésitez pas à nous faire part de vos commentaires afin d'améliorer les prochaines versions.
+NeoBleeper est officiellement disponible en **version stable** et prêt pour une utilisation quotidienne. Le développement se poursuit et vos retours sont toujours les bienvenus pour améliorer les prochaines versions.
 
 ## ✨ Fonctionnalités
 
@@ -145,7 +144,7 @@ Vous pouvez exécuter NeoBleeper facilement sans compilation en utilisant le fic
 
 2. **Télécharger le fichier ZIP**
 
-- Trouvez la dernière version, puis téléchargez le fichier ZIP (par exemple : `neobleeper-1.0.0-rc-x64.zip` ou un nom similaire, selon votre système).
+- Trouvez la dernière version stable, puis téléchargez le fichier ZIP (par exemple : `neobleeper-1.0.0-x64.zip` ou un nom similaire, selon votre système).
 
 3. **Extraire le fichier ZIP**
 
