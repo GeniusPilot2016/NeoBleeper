@@ -15,7 +15,6 @@ NeoBleeper là phần mềm tạo giai điệu hỗ trợ AI đầu tiên trên 
 [![Issues](https://img.shields.io/github/issues-raw/GeniusPilot2016/NeoBleeper?style=flat-square)](https://github.com/GeniusPilot2016/NeoBleeper/issues)
 [![PRs](https://img.shields.io/github/issues-pr/GeniusPilot2016/NeoBleeper?style=flat-square)](https://github.com/GeniusPilot2016/NeoBleeper/pulls)
 [![GitHub forks](https://img.shields.io/github/forks/GeniusPilot2016/NeoBleeper?style=social)](https://github.com/GeniusPilot2016/NeoBleeper/network/members)
-[![Release Candidate](https://img.shields.io/badge/status-release--candidate-orange?style=flat-square)](https://github.com/GeniusPilot2016/NeoBleeper)
 
 ![image](https://github.com/user-attachments/assets/da50377a-e684-499f-bfd2-584f5d4bb5b6)
 
@@ -23,9 +22,9 @@ NeoBleeper là phần mềm tạo giai điệu hỗ trợ AI đầu tiên trên 
 
 [![Xem video](https://img.youtube.com/vi/izg5NYQzuuM/maxresdefault.jpg)](https://youtube.com/shorts/izg5NYQzuuM?si=pmTgzoNnz_i_96gM)
 
-## 🚧 Trạng thái
+## ✅ Trạng thái
 
-Dự án hiện đang ở giai đoạn **release candidate (bản ứng viên phát hành)** và vẫn đang được hoàn thiện. Vui lòng chia sẻ phản hồi để giúp cải thiện các bản phát hành trong tương lai.
+NeoBleeper đã chính thức phát hành **phiên bản ổn định** và sẵn sàng cho nhu cầu sử dụng thường xuyên. Dự án tiếp tục được phát triển và luôn hoan nghênh phản hồi để cải thiện các bản phát hành trong tương lai.
 
 ## ✨ Tính năng
 
@@ -140,7 +139,7 @@ Bạn có thể chạy NeoBleeper dễ dàng mà không cần biên dịch bằn
 - Truy cập trang [Bản phát hành](https://github.com/GeniusPilot2016/NeoBleeper/releases) trên GitHub.
 
 2. **Tải xuống Tệp Zip**
-- Tìm phiên bản phát hành mới nhất, sau đó tải xuống tệp zip (ví dụ: `neobleeper-1.0.0-rc-x64.zip` hoặc tương tự, tùy thuộc vào hệ thống của bạn).
+- Tìm phiên bản ổn định mới nhất, sau đó tải xuống tệp zip (ví dụ: `neobleeper-1.0.0-x64.zip` hoặc tương tự, tùy thuộc vào hệ thống của bạn).
 
 3. **Giải nén Tệp Zip**
 - Nhấp chuột phải vào tệp zip đã tải xuống và chọn "Giải nén Tất cả..." (trên Windows) hoặc sử dụng trình giải nén zip ưa thích của bạn.

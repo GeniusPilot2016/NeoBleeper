@@ -15,7 +15,6 @@ NeoBleeper es el primer software de creación de melodías con IA que utiliza el
 [![Issues](https://img.shields.io/github/issues-raw/GeniusPilot2016/NeoBleeper?style=flat-square)](https://github.com/GeniusPilot2016/NeoBleeper/issues)
 [![PRs](https://img.shields.io/github/issues-pr/GeniusPilot2016/NeoBleeper?style=flat-square)](https://github.com/GeniusPilot2016/NeoBleeper/pulls)
 [![GitHub forks](https://img.shields.io/github/forks/GeniusPilot2016/NeoBleeper?style=social)](https://github.com/GeniusPilot2016/NeoBleeper/network/members)
-[![Release Candidate](https://img.shields.io/badge/status-release--candidate-orange?style=flat-square)](https://github.com/GeniusPilot2016/NeoBleeper)
 
 ![image](https://github.com/user-attachments/assets/9df5277a-7ab0-4b3d-a9bd-fb5c1788be44)
 
@@ -23,9 +22,9 @@ NeoBleeper es el primer software de creación de melodías con IA que utiliza el
 
 [![Ver el vídeo](https://img.youtube.com/vi/izg5NYQzuuM/maxresdefault.jpg)](https://youtube.com/shorts/izg5NYQzuuM?si=pmTgzoNnz_i_96gM)
 
-## 🚧 Estado
+## ✅ Estado
 
-Este proyecto se encuentra en la etapa de **candidato a lanzamiento** y sigue en proceso de mejora. Comparta sus comentarios para ayudarnos a mejorar futuras versiones.
+NeoBleeper ha alcanzado oficialmente su **versión estable** y está listo para el uso habitual. El desarrollo continúa y sus comentarios siempre son bienvenidos para ayudar a mejorar futuras versiones.
 
 ## ✨ Características
 
@@ -140,7 +139,7 @@ Puedes ejecutar NeoBleeper fácilmente sin compilar usando el ejecutable predise
 - Visite la página [Versiones](https://github.com/GeniusPilot2016/NeoBleeper/releases) en GitHub.
 
 2. **Descargue el archivo zip**
-- Busque la versión más reciente y descargue el archivo zip (por ejemplo: `neobleeper-1.0.0-rc-x64.zip` o similar, según su sistema).
+- Busque la versión estable más reciente y descargue el archivo zip (por ejemplo: `neobleeper-1.0.0-x64.zip` o similar, según su sistema).
 
 3. **Extraiga el archivo zip**
 - Haga clic derecho en el archivo zip descargado y seleccione "Extraer todo..." (en Windows), o use su extractor de archivos zip preferido.

@@ -15,7 +15,6 @@ NeoBleeper, [Robbi-985 (diğer adıyla SomethingUnreal)](https://youtube.com/@So
 [![Issues](https://img.shields.io/github/issues-raw/GeniusPilot2016/NeoBleeper?style=flat-square)](https://github.com/GeniusPilot2016/NeoBleeper/issues)
 [![PRs](https://img.shields.io/github/issues-pr/GeniusPilot2016/NeoBleeper?style=flat-square)](https://github.com/GeniusPilot2016/NeoBleeper/pulls)
 [![GitHub forks](https://img.shields.io/github/forks/GeniusPilot2016/NeoBleeper?style=social)](https://github.com/GeniusPilot2016/NeoBleeper/network/members)
-[![Release Candidate](https://img.shields.io/badge/status-release--candidate-orange?style=flat-square)](https://github.com/GeniusPilot2016/NeoBleeper)
 
 ![image](https://github.com/user-attachments/assets/cb1b3752-cc6a-48f6-9daa-7411f5a2cbfb)
 
@@ -23,9 +22,9 @@ NeoBleeper, [Robbi-985 (diğer adıyla SomethingUnreal)](https://youtube.com/@So
 
 [![Videoyu izle](https://img.youtube.com/vi/izg5NYQzuuM/maxresdefault.jpg)](https://youtube.com/shorts/izg5NYQzuuM?si=pmTgzoNnz_i_96gM)
 
-## 🚧 Durum
+## ✅ Durum
 
-Bu proje **release candidate (sürüm adayı)** aşamasındadır ve iyileştirilmeye devam etmektedir. Gelecek sürümlerin geliştirilmesine yardımcı olmak için lütfen geri bildirimlerinizi paylaşın.
+NeoBleeper resmî olarak **kararlı sürüm** aşamasına ulaşmıştır ve günlük kullanıma hazırdır. Geliştirme çalışmaları devam etmektedir ve gelecek sürümlerin iyileştirilmesine yardımcı olacak geri bildirimlerinizi her zaman bekliyoruz.
 
 ## ✨ Özellikler
 
@@ -141,7 +140,7 @@ Sürümler bölümünde bulunan önceden oluşturulmuş yürütülebilir dosyay�
 - GitHub'daki [Sürümler](https://github.com/GeniusPilot2016/NeoBleeper/releases) sayfasını ziyaret ediniz.
 
 2. **Zip Dosyasını İndiriniz**
-- En son sürümü bulun ve ardından zip dosyasını indiriniz (örneğin: sisteminize bağlı olarak `neobleeper-1.0.0-rc-x64.zip` veya benzeri).
+- En son kararlı sürümü bulun ve ardından zip dosyasını indiriniz (örneğin: sisteminize bağlı olarak `neobleeper-1.0.0-x64.zip` veya benzeri).
 
 3. **Zip Dosyasını Çıkarınız**
 - İndirilen zip dosyasına sağ tıklayın ve "Tümünü Çıkar..." seçeneğini seçiniz (Windows'ta) veya tercih ettiğiniz zip çıkarıcıyı kullanınız.

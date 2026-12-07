@@ -1723,6 +1723,7 @@ namespace NeoBleeper
                                 }
                             }
 
+
                             // Ensure sensible defaults
                             if (!lines.Any(line => line.StartsWith("KeyboardOctave")))
                             {
@@ -1795,6 +1796,10 @@ namespace NeoBleeper
 
                                     listViewNotes.Items.Add(item);
                                 }
+                            }
+                            if (!(add_as_note1.Checked || add_as_note2.Checked || add_as_note3.Checked || add_as_note4.Checked))
+                            {
+                                add_as_note1.Checked = true;
                             }
                             Logger.Log("Bleeper Music Maker file opened successfully", Logger.LogTypes.Info);
                             isFileValid = true;
@@ -1881,6 +1886,10 @@ namespace NeoBleeper
                                 add_as_note2.Checked = string.Equals(projectFile.Settings?.PlaybackSettings?.AddNote2, "True", StringComparison.OrdinalIgnoreCase);
                                 add_as_note3.Checked = string.Equals(projectFile.Settings?.PlaybackSettings?.AddNote3, "True", StringComparison.OrdinalIgnoreCase);
                                 add_as_note4.Checked = string.Equals(projectFile.Settings?.PlaybackSettings?.AddNote4, "True", StringComparison.OrdinalIgnoreCase);
+                                if(!(add_as_note1.Checked || add_as_note2.Checked || add_as_note3.Checked || add_as_note4.Checked))
+                                {
+                                    add_as_note1.Checked = true;
+                                }
                                 checkBox_replace.Checked = string.Equals(projectFile.Settings?.PlaybackSettings?.NoteReplace, "True", StringComparison.OrdinalIgnoreCase);
                                 checkBox_replace_length.Checked = string.Equals(projectFile.Settings?.PlaybackSettings?.NoteLengthReplace, "True", StringComparison.OrdinalIgnoreCase);
 
@@ -1895,10 +1904,6 @@ namespace NeoBleeper
                                 checkBox_play_note4_played.Checked = string.Equals(projectFile.Settings?.PlayNotes?.PlayNote4, "True", StringComparison.OrdinalIgnoreCase);
 
                                 EnsureSafeProjectSettings();
-
-                                if (!add_as_note1.Checked && !add_as_note2.Checked &&
-                                    !add_as_note3.Checked && !add_as_note4.Checked)
-                                    add_as_note1.Checked = true;
 
                                 if (string.IsNullOrWhiteSpace(rs?.TimeSignature))
                                 {
