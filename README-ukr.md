@@ -15,7 +15,6 @@ NeoBleeper — це перше у світі програмне забезпеч
 [![Issues](https://img.shields.io/github/issues-raw/GeniusPilot2016/NeoBleeper?style=flat-square)](https://github.com/GeniusPilot2016/NeoBleeper/issues)
 [![PRs](https://img.shields.io/github/issues-pr/GeniusPilot2016/NeoBleeper?style=flat-square)](https://github.com/GeniusPilot2016/NeoBleeper/pulls)
 [![GitHub forks](https://img.shields.io/github/forks/GeniusPilot2016/NeoBleeper?style=social)](https://github.com/GeniusPilot2016/NeoBleeper/network/members)
-[![Release Candidate](https://img.shields.io/badge/status-release--candidate-orange?style=flat-square)](https://github.com/GeniusPilot2016/NeoBleeper)
 
 ![image](https://github.com/user-attachments/assets/242c542e-63f6-4f6e-a794-db2d4b3c1c58)
 
@@ -23,9 +22,9 @@ NeoBleeper — це перше у світі програмне забезпеч
 
 [![Переглянути відео](https://img.youtube.com/vi/izg5NYQzuuM/maxresdefault.jpg)](https://youtube.com/shorts/izg5NYQzuuM?si=pmTgzoNnz_i_96gM)
 
-## 🚧 Статус
+## ✅ Статус
 
-Проєкт перебуває на етапі **кандидата на випуск** і продовжує вдосконалюватися. Поділіться відгуками, щоб допомогти покращити майбутні випуски.
+NeoBleeper офіційно досяг етапу **стабільного випуску** та готовий до повсякденного використання. Розробка триває, і ми завжди раді вашим відгукам, які допоможуть покращити майбутні випуски.
 
 ## ✨ Функції
 
@@ -140,7 +139,7 @@ NeoBleeper — це перше у світі програмне забезпеч
 - Відвідайте сторінку [Випуски](https://github.com/GeniusPilot2016/NeoBleeper/releases) на GitHub.
 
 2. **Завантажте ZIP-файл**
-- Знайдіть останній випуск, а потім завантажте ZIP-файл (наприклад: `neobleeper-1.0.0-rc-x64.zip` або подібний, залежно від вашої системи).
+- Знайдіть останній стабільний випуск, а потім завантажте ZIP-файл (наприклад: `neobleeper-1.0.0-x64.zip` або подібний, залежно від вашої системи).
 
 3. **Розпакуйте ZIP-файл**
 - Клацніть правою кнопкою миші завантажений zip-файл і виберіть "Розпакувати все..." (у Windows) або скористайтеся бажаним розпакувальником zip-архівів.
