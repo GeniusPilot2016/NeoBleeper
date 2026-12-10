@@ -672,107 +672,108 @@ namespace NeoBleeper
             // Added according M084MM3D's report states that "i have a PRIME H610M-A WIFI, and the bleeper beeps but in a very bad way, like the beep doesnt hold and it sounds like noise"
             // and some software-based beep issue, such as Linux's Beep command, reports on ASUS motherboards in various forums and operating systems
             {
-                if (!ProgramPrecheck.IsARM64())
+                if (ProgramPrecheck.IsARM64())
                 {
-                    try
+                    return false; // ARM64 devices do not support legacy system speaker access
+                }
+
+                try
+                {
+                    ProcessorManufacturer processorManufacturer = ProcessorManufacturer.Other;
+                    Program.splashScreen.UpdateStatus(Resources.StatusCheckingChipsetForSystemSpeakerIssues);
+
+                    // Removed trailing \b so strings like "H610M-A" or "B550F" match properly
+                    // (?<![A-Z0-9]) ensures it doesn't match the middle of a random serial number
+                    string affectedIntelChipsetPattern = @"(?<![A-Z0-9])([BZHQ][67][0-9]{2})";
+                    string affectedAMDChipsetPattern = @"(?<![A-Z0-9])([BX][56]50|X670)";
+
+                    var identifiersToSearch = new List<string>();
+
+                    // 1. Determine CPU Manufacturer ONLY (Do not add CPU model name to search list to avoid false positives)
+                    using (var searcher = new ManagementObjectSearcher("SELECT Manufacturer FROM Win32_Processor"))
                     {
-                        ProcessorManufacturer processorManufacturer = ProcessorManufacturer.Other;
-                        Program.splashScreen.UpdateStatus(Resources.StatusCheckingChipsetForSystemSpeakerIssues);
-                        // Known affected chipset patterns with system speaker issues
-                        string affectedIntelChipsetPattern = @"\b([BZHQ][67][0-9]{2})\b"; // Affected Intel chipset pattern
-                        string affectedAMDChipsetPattern = @"\b([BX][56]50|X670)\b"; // Affected AMD chipset pattern
-                        var identifiersToSearch = new List<string>();
-
-                        // 1. Take Win32_Processor information
-                        using (var searcher = new ManagementObjectSearcher("SELECT Name, Manufacturer FROM Win32_Processor"))
+                        foreach (var obj in searcher.Get())
                         {
-                            foreach (var obj in searcher.Get())
+                            string manufacturer = obj["Manufacturer"]?.ToString() ?? string.Empty;
+                            if (manufacturer.IndexOf("Intel", StringComparison.OrdinalIgnoreCase) >= 0)
                             {
-                                identifiersToSearch.Add(obj["Name"]?.ToString() ?? string.Empty);
-                                identifiersToSearch.Add(obj["Manufacturer"]?.ToString() ?? string.Empty);
-                                if (obj["Manufacturer"] != null)
-                                {
-                                    string manufacturer = obj["Manufacturer"].ToString();
-                                    if (manufacturer.IndexOf("Intel", StringComparison.OrdinalIgnoreCase) >= 0)
-                                    {
-                                        processorManufacturer = ProcessorManufacturer.Intel;
-                                    }
-                                    else if (manufacturer.IndexOf("AMD", StringComparison.OrdinalIgnoreCase) >= 0)
-                                    {
-                                        processorManufacturer = ProcessorManufacturer.AMD;
-                                    }
-                                    else
-                                    {
-                                        processorManufacturer = ProcessorManufacturer.Other;
-                                    }
-                                }
+                                processorManufacturer = ProcessorManufacturer.Intel;
+                            }
+                            else if (manufacturer.IndexOf("AMD", StringComparison.OrdinalIgnoreCase) >= 0)
+                            {
+                                processorManufacturer = ProcessorManufacturer.AMD;
                             }
                         }
+                    }
 
-                        // 2. Take Win32_BaseBoard information
-                        using (var searcher = new ManagementObjectSearcher("SELECT Product, Version, Name FROM Win32_BaseBoard"))
-                        {
-                            foreach (var obj in searcher.Get())
-                            {
-                                identifiersToSearch.Add(obj["Product"]?.ToString() ?? string.Empty);
-                                identifiersToSearch.Add(obj["Version"]?.ToString() ?? string.Empty);
-                                identifiersToSearch.Add(obj["Name"]?.ToString() ?? string.Empty);
-                            }
-                        }
-
-                        // 3. Take Win32_ComputerSystemProduct information
-                        using (var searcher = new ManagementObjectSearcher("SELECT Name, Version FROM Win32_ComputerSystemProduct"))
-                        {
-                            foreach (var obj in searcher.Get())
-                            {
-                                identifiersToSearch.Add(obj["Name"]?.ToString() ?? string.Empty);
-                                identifiersToSearch.Add(obj["Version"]?.ToString() ?? string.Empty);
-                            }
-                        }
-
-                        // Search for affected chipsets in the collected identifiers
-                        foreach (var identifier in identifiersToSearch.Where(s => !string.IsNullOrEmpty(s)))
-                        {
-                            if (processorManufacturer == ProcessorManufacturer.Intel)
-                            {
-                                if (Regex.IsMatch(identifier, affectedIntelChipsetPattern, RegexOptions.IgnoreCase))
-                                {
-                                    string chipset = Regex.Match(identifier, affectedIntelChipsetPattern, RegexOptions.IgnoreCase).Value;
-                                    string localizedAffectedMessage = Resources.StatusCheckingChipsetForSystemSpeakerIssues.Replace("{chipset}", chipset);
-                                    Program.splashScreen.UpdateStatus(localizedAffectedMessage, 5);
-                                    Program.isAffectedChipsetChecked = true; // Mark that the check has been performed
-                                    return true; // Affected chipset found
-                                }
-                            }
-                            else if (processorManufacturer == ProcessorManufacturer.AMD)
-                            {
-                                if (Regex.IsMatch(identifier, affectedAMDChipsetPattern, RegexOptions.IgnoreCase))
-                                {
-                                    string chipset = Regex.Match(identifier, affectedAMDChipsetPattern, RegexOptions.IgnoreCase).Value;
-                                    string localizedAffectedMessage = Resources.StatusCheckingChipsetForSystemSpeakerIssues.Replace("{chipset}", chipset);
-                                    Program.splashScreen.UpdateStatus(localizedAffectedMessage, 5);
-                                    Program.isAffectedChipsetChecked = true; // Mark that the check has been performed
-                                    return true; // Affected chipset found
-                                }
-                            }
-                        }
-
+                    if (processorManufacturer == ProcessorManufacturer.Other)
+                    {
                         Program.splashScreen.UpdateStatus(Resources.StatusChipsetIsNotAffected, 5);
-                        Program.isAffectedChipsetChecked = true; // Mark that the check has been performed
-                        return false; // Return false if no match is found or manufacturer of processor is neither Intel or AMD
+                        Program.isAffectedChipsetChecked = true;
+                        return false;
                     }
-                    catch
-                    {
-                        Program.splashScreen.UpdateStatus(Resources.StatusErrorCheckingChipset);
-                        Program.isAffectedChipsetChecked = false; // Mark that the check failed
-                        return false; // On error, assume not affected
-                    }
-                }
-                else
-                {
-                    return false; // ARM64 devices such as most of Copilot+ devices do not support system speaker access
-                }
 
+                    // 2. Query PCI Bridges / Chipset Controllers (Crucial for OEM laptops & pre-builts)
+                    string pnpQuery = "SELECT Name FROM Win32_PnPEntity WHERE " +
+                                      "Name LIKE '%LPC%' OR Name LIKE '%eSPI%' OR " +
+                                      "Name LIKE '%SMBus%' OR Name LIKE '%Chipset%'";
+
+                    using (var searcher = new ManagementObjectSearcher(pnpQuery))
+                    {
+                        foreach (var obj in searcher.Get())
+                        {
+                            identifiersToSearch.Add(obj["Name"]?.ToString() ?? string.Empty);
+                        }
+                    }
+
+                    // 3. Query BaseBoard (Crucial for custom DIY motherboards like ASUS, MSI, Gigabyte)
+                    using (var searcher = new ManagementObjectSearcher("SELECT Product, Version FROM Win32_BaseBoard"))
+                    {
+                        foreach (var obj in searcher.Get())
+                        {
+                            identifiersToSearch.Add(obj["Product"]?.ToString() ?? string.Empty);
+                            identifiersToSearch.Add(obj["Version"]?.ToString() ?? string.Empty);
+                        }
+                    }
+
+                    // 4. Query ComputerSystemProduct (Fallback for certain OEM models)
+                    using (var searcher = new ManagementObjectSearcher("SELECT Name, Version FROM Win32_ComputerSystemProduct"))
+                    {
+                        foreach (var obj in searcher.Get())
+                        {
+                            identifiersToSearch.Add(obj["Name"]?.ToString() ?? string.Empty);
+                            identifiersToSearch.Add(obj["Version"]?.ToString() ?? string.Empty);
+                        }
+                    }
+
+                    string activePattern = processorManufacturer == ProcessorManufacturer.Intel
+                        ? affectedIntelChipsetPattern
+                        : affectedAMDChipsetPattern;
+
+                    // Search for affected chipsets in the collected identifiers
+                    foreach (var identifier in identifiersToSearch.Where(s => !string.IsNullOrWhiteSpace(s)))
+                    {
+                        Match match = Regex.Match(identifier, activePattern, RegexOptions.IgnoreCase);
+                        if (match.Success)
+                        {
+                            string chipset = match.Groups[1].Value.ToUpperInvariant();
+                            string localizedAffectedMessage = Resources.StatusCheckingChipsetForSystemSpeakerIssues.Replace("{chipset}", chipset);
+                            Program.splashScreen.UpdateStatus(localizedAffectedMessage, 5);
+                            Program.isAffectedChipsetChecked = true;
+                            return true;
+                        }
+                    }
+
+                    Program.splashScreen.UpdateStatus(Resources.StatusChipsetIsNotAffected, 5);
+                    Program.isAffectedChipsetChecked = true;
+                    return false;
+                }
+                catch
+                {
+                    Program.splashScreen.UpdateStatus(Resources.StatusErrorCheckingChipset);
+                    Program.isAffectedChipsetChecked = false;
+                    return false;
+                }
             }
 
             /// <summary>
