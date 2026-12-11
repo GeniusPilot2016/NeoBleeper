@@ -361,3 +361,8 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+/ITSSPRC CGE8254 test/ITSSPRC CGE8254 test.csproj
+/ITSSPRC CGE8254 test/ITSSPRC CGE8254 test.csproj
+/ITSSPRC CGE8254 test/inpoutx64.dll
+/ITSSPRC CGE8254 test/ITSSPRC CGE8254 test.csproj
+/ITSSPRC CGE8254 test/Program.cs
