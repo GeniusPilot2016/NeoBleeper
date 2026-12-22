@@ -15,6 +15,7 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 using System.Configuration;
+using System.IO;
 using NeoBleeper.Properties;
 using static NeoBleeper.Logger;
 using static UIHelper;
@@ -537,7 +538,7 @@ namespace NeoBleeper
         /// resources that depend on the application's language setting.</remarks>
         private static void SetLanguageBasedOnOSLanguage() // Set application language based on OS language if no saved settings is found
         {
-            var osLanguage = System.Globalization.CultureInfo.InstalledUICulture.TwoLetterISOLanguageName;
+            var osLanguage = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
             switch (osLanguage)
             {
                 case "en":
@@ -589,34 +590,36 @@ namespace NeoBleeper
         /// to be called before accessing settings that may require migration or initialization.</remarks>
         private static void LoadSettingsIfNeeded()
         {
-            if (!Settings1.Default.HasSettingsUpgraded)
-            {
-                // Check for actual saved user settings, not the migration flag.
-                var settings = Settings1.Default;
-                bool hasSavedSettings = false;
-                foreach (SettingsProperty property in settings.Properties)
-                {
-                    if (property.Attributes[typeof(UserScopedSettingAttribute)] == null)
-                        continue;
+            var settings = Settings1.Default;
 
-                    // Access the current value to populate PropertyValues.
-                    _ = settings[property.Name];
-                    if (settings.PropertyValues[property.Name]?.UsingDefaultValue == false ||
-                        settings.GetPreviousVersion(property.Name) != null)
-                    {
-                        hasSavedSettings = true;
-                        break;
-                    }
-                }
-                settings.Upgrade();
-                if (!hasSavedSettings)
-                {
-                    isFirstRun = true;
-                    SetLanguageBasedOnOSLanguage();
-                }
-                Settings1.Default.HasSettingsUpgraded = true;
-                Settings1.Default.Save();
+            if (settings.HasSettingsUpgraded)
+                return;
+
+            // Check for existing local or roaming user configuration.
+            var localConfig = ConfigurationManager.OpenExeConfiguration(
+                ConfigurationUserLevel.PerUserRoamingAndLocal);
+            var roamingConfig = ConfigurationManager.OpenExeConfiguration(
+                ConfigurationUserLevel.PerUserRoaming);
+
+            bool hasSavedSettings = File.Exists(localConfig.FilePath) ||
+                                    File.Exists(roamingConfig.FilePath);
+
+            // Preserve the language of an earlier version when available.
+            bool hasPreviousLanguage = settings.GetPreviousVersion(
+                nameof(Settings1.preferredLanguage)) is string previousLanguage &&
+                !string.IsNullOrWhiteSpace(previousLanguage);
+
+            // Migrate settings before assigning the first-run language.
+            settings.Upgrade();
+
+            if (!hasSavedSettings && !hasPreviousLanguage)
+            {
+                isFirstRun = true;
+                SetLanguageBasedOnOSLanguage();
             }
+
+            settings.HasSettingsUpgraded = true;
+            settings.Save();
         }
     }
 }
